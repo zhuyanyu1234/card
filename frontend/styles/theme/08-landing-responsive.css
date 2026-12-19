@@ -1,0 +1,456 @@
+/* ---------- Responsive ---------- */
+@media (max-width:1020px) {
+  .rooms{
+    grid-template-columns:repeat(2,1fr)
+  }
+  .games{
+    grid-template-columns:repeat(2,1fr)
+  }
+  .hero-inner{
+    grid-template-columns:1fr;
+    padding-top:40px
+  }
+  .fan-wrap{
+    min-height:300px;
+    margin-top:26px
+  }
+  .fan-table{
+    width:400px;
+    height:400px;
+    bottom:-30px;
+    border-width:10px
+  }
+  .fan-chip.tl{
+    left:2px
+  }
+  .fan-chip.br{
+    right:2px
+  }
+}
+@media (max-width:760px) {
+  .nav{
+    display:none
+  }
+  .brand-sub{
+    display:none !important
+  }
+  .brand-name{
+    font-size:16px
+  }
+  .brand-mark{
+    width:32px;
+    height:32px;
+    font-size:17px
+  }
+  .top-actions{
+    gap:7px
+  }
+  .beans-chip{
+    padding:5px 9px 5px 6px;
+    font-size:12px
+  }
+  .user-chip{
+    padding:4px
+  }
+  .user-chip #userName{
+    display:none
+  }
+  #logoutBtn{
+    padding:7px 11px;
+    font-size:12px
+  }
+  .stats-bar{
+    grid-template-columns:repeat(2,1fr)
+  }
+  .stat{
+    border-left:0;
+    border-top:1px solid var(--line)
+  }
+  .stat:nth-child(-n+2) {
+    border-top:0
+  }
+  .stat:nth-child(even) {
+    border-left:1px solid var(--line)
+  }
+  .duo{
+    grid-template-columns:1fr
+  }
+  .steps{
+    grid-template-columns:1fr
+  }
+  .step{
+    border-left:0;
+    border-top:1px solid var(--line)
+  }
+  .step:first-child{
+    border-top:0
+  }
+  section.block{
+    padding-top:42px
+  }
+  .hero-cta{
+    flex-direction:column;
+    align-items:stretch
+  }
+  .hero-cta .btn{
+    flex:1
+  }
+  .btn-match{
+    justify-content:center
+  }
+}
+@media (max-width:520px) {
+  .topbar-inner{
+    gap:8px
+  }
+  .top-actions{
+    gap:6px
+  }
+  .top-actions .btn-sm{
+    padding:6px 10px;
+    font-size:12px
+  }
+  .rooms{
+    grid-template-columns:1fr
+  }
+  .games{
+    grid-template-columns:1fr
+  }
+  .fan{
+    transform:scale(.86)
+  }
+  .fan-wrap{
+    min-height:262px;
+    margin-top:34px
+  }
+  .fan-table{
+    width:320px;
+    height:320px;
+    bottom:-24px;
+    border-width:8px
+  }
+  .fan-table::before{
+    font-size:29px;
+    top:13%
+  }
+  .fan-table::after{
+    inset:16px
+  }
+  .fan-chip.br{
+    display:none
+  }
+  .topbar-inner{
+    padding:0 14px;
+    gap:10px
+  }
+  .wrap,.stats{
+    padding-left:14px;
+    padding-right:14px
+  }
+  .hero-inner{
+    padding-left:14px;
+    padding-right:14px
+  }
+}
+/* ---------- Layout v2: 大厅控制台排版（主栏 + 右侧栏） ---------- */
+.topbar-inner,.hero-inner,.stats,.wrap,.foot-inner {
+  max-width:1240px
+}
+/* 首屏：文案略窄、牌扇略宽，数据条改为独立悬浮卡，不再贴底拼接 */
+.hero-inner {
+  grid-template-columns:.94fr 1.06fr;
+  padding-top:46px
+}
+.stats {
+  margin-top:26px;
+  padding-bottom:38px
+}
+.stats-bar {
+  border:1px solid var(--line);
+  border-radius:16px;
+  box-shadow:0 18px 38px rgba(0,0,0,.38)
+}
+/* 主区域：左主栏（场次 / 棋盘 / 游戏）+ 右侧栏（排行榜与活动） */
+main.wrap {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 368px;
+  gap:4px 28px;
+  align-items:start
+}
+main.wrap > section.block{
+  padding-top:44px
+}
+#rooms {
+  grid-column:1;
+  grid-row:1
+}
+#boards {
+  grid-column:1;
+  grid-row:2
+}
+#games {
+  grid-column:1;
+  grid-row:3
+}
+#rank {
+  grid-column:2;
+  grid-row:1 / span 2
+}
+main.wrap > section.block:not([id]) {
+  grid-column:1 / -1;
+  grid-row:4
+}
+/* 章节标题：金色竖线 + 底部分隔线，和旧版留白标题拉开区别 */
+.sec-head {
+  border-bottom:1px solid var(--line);
+  padding-bottom:14px
+}
+.sec-head h2{
+  border-left:4px solid var(--gold);
+  padding-left:12px
+}
+/* 主栏里场次改 2×2，卡片更宽、信息更舒展 */
+.rooms {
+  grid-template-columns:repeat(2,1fr)
+}
+.room-desc {
+  min-height:0
+}
+/* 棋盘专区改单列横向卡：左图右文 */
+.showcase {
+  grid-template-columns:1fr
+}
+.show-card {
+  display:grid;
+  grid-template-columns:252px minmax(0,1fr)
+}
+.show-visual {
+  height:auto;
+  min-height:196px
+}
+.show-body {
+  display:flex;
+  flex-direction:column
+}
+.show-body p{
+  min-height:0
+}
+.show-foot {
+  margin-top:auto
+}
+/* 主栏游戏入口改 2 列 */
+.games {
+  grid-template-columns:repeat(2,1fr)
+}
+/* 侧栏里排行榜与活动上下叠放 */
+.duo {
+  grid-template-columns:1fr
+}
+@media (max-width:1080px) {
+  main.wrap{
+    grid-template-columns:1fr
+  }
+  main.wrap > section.block{
+    grid-column:1 !important;
+    grid-row:auto !important
+  }
+  .hero-inner{
+    grid-template-columns:1fr
+  }
+  .duo{
+    grid-template-columns:1.15fr .85fr
+  }
+  .showcase{
+    grid-template-columns:1fr 1fr
+  }
+  .show-card{
+    display:block
+  }
+  .show-visual{
+    height:172px;
+    min-height:0
+  }
+  .show-body p{
+    min-height:46px
+  }
+  .show-foot{
+    margin-top:0
+  }
+}
+@media (max-width:760px) {
+  .duo{
+    grid-template-columns:1fr
+  }
+  .showcase{
+    grid-template-columns:1fr
+  }
+  .stats{
+    padding-bottom:26px
+  }
+}
+/* ---------- 原站补齐：模式卡 / 分类页签 / 自建房表单 / 排行榜弹窗 / 24点 / 入口页 ---------- */
+.top-live {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  font-size:12.5px;
+  font-weight:700;
+  color:var(--paper-dim);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:7px 12px;
+  background:rgba(255,255,255,.04);
+  white-space:nowrap
+}
+.top-live .dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#5fd68a;
+  animation:pulse 1.7s infinite
+}
+.top-live b{
+  color:#fff;
+  font-variant-numeric:tabular-nums
+}
+.hero-feats {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:0 0 18px
+}
+.hero-feats span{
+  font-size:12.5px;
+  font-weight:700;
+  color:var(--gold-2);
+  border:1px solid rgba(214,178,106,.4);
+  background:rgba(0,0,0,.22);
+  border-radius:999px;
+  padding:6px 12px
+}
+.mode-cards {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-top:22px;
+  max-width:560px
+}
+.mode-card {
+  text-align:left;
+  background:rgba(6,16,12,.72);
+  border:1px solid var(--line-strong);
+  border-radius:14px;
+  padding:15px 17px;
+  color:var(--text);
+  transition:border-color .15s ease,transform .15s ease;
+  width:100%
+}
+.mode-card:hover{
+  border-color:rgba(214,178,106,.6);
+  transform:translateY(-2px)
+}
+.mode-card h3{
+  margin:0;
+  font-size:16px;
+  font-weight:800;
+  color:#fff;
+  display:flex;
+  align-items:center;
+  gap:8px
+}
+.mode-card h3 .need{
+  font-size:11px;
+  font-weight:700;
+  color:#171106;
+  background:var(--gold-2);
+  border-radius:999px;
+  padding:3px 8px
+}
+.mode-card h3 .free{
+  font-size:11px;
+  font-weight:700;
+  color:#0e241a;
+  background:#5fd68a;
+  border-radius:999px;
+  padding:3px 8px
+}
+.mode-card p{
+  margin:6px 0 0;
+  font-size:12.5px;
+  color:var(--muted);
+  line-height:1.6
+}
+.cat-tabs {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:16px
+}
+.cat-tabs a,.cat-tabs button{
+  font-size:13px;
+  font-weight:700;
+  color:var(--muted);
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:8px 15px;
+  text-decoration:none;
+  min-height:36px;
+  display:inline-flex;
+  align-items:center;
+  cursor:pointer;
+  font-family:inherit
+}
+.cat-tabs a:hover,.cat-tabs button:hover{
+  color:var(--text);
+  border-color:rgba(214,178,106,.5)
+}
+.cat-tabs .on{
+  color:#171106;
+  background:var(--gold);
+  border-color:var(--gold)
+}
+.games-cat {
+  grid-column:1 / -1;
+  font-size:12.5px;
+  font-weight:800;
+  letter-spacing:.14em;
+  color:var(--gold-2);
+  margin:8px 0 -2px;
+  display:flex;
+  align-items:center;
+  gap:10px
+}
+.games-cat::after{
+  content:"";
+  flex:1;
+  border-top:1px dashed var(--line-strong)
+}
+.games-cat:first-child{
+  margin-top:0
+}
+/* 自建房大厅表单 */
+.hall {
+  margin-top:16px;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  background:var(--panel);
+  padding:22px
+}
+.hall h3{
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;
+  font-size:19px;
+  font-weight:900;
+  margin:0 0 4px;
+  color:#fff
+}
+.hall .sub{
+  font-size:12.5px;
+  color:var(--muted);
+  margin-bottom:16px
+}
+.hall-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:18px 26px
+}

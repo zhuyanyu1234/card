@@ -1,0 +1,154 @@
+.bd-svg--junqi {
+  --ja-frame:#2b1e13;
+  --ja-frame-line:rgba(214,178,106,.5);
+  --ja-board-a:#194531;
+  --ja-board-b:#0f2e21;
+  --ja-weave:rgba(246,239,224,.05);
+  --ja-slot:rgba(0,0,0,.24);
+  --ja-slot-line:rgba(246,239,224,.1);
+  display:block;
+  border-radius:20px;
+  box-shadow:0 18px 44px #00000080
+}
+.jag-board-a {
+  stop-color:var(--ja-board-a)
+}
+.jag-board-b {
+  stop-color:var(--ja-board-b)
+}
+.jag-red-a {
+  stop-color:#f3705f
+}
+.jag-red-b {
+  stop-color:#b3271d
+}
+.jag-blue-a {
+  stop-color:#6687cf
+}
+.jag-blue-b {
+  stop-color:#2b4079
+}
+.jag-back-a {
+  stop-color:#323f64
+}
+.jag-back-b {
+  stop-color:#141b30
+}
+.ja-frame {
+  fill:var(--ja-frame);
+  stroke:var(--ja-frame-line);
+  stroke-width:1.5
+}
+.ja-frame-key {
+  fill:none;
+  stroke:#eecf8a3d;
+  stroke-width:1
+}
+.ja-board {
+  fill:url(#jag-board);
+  stroke:#00000080;
+  stroke-width:1.5
+}
+.ja-weave-line {
+  stroke:var(--ja-weave);
+  stroke-width:1
+}
+.ja-slot {
+  fill:var(--ja-slot);
+  stroke:var(--ja-slot-line);
+  stroke-width:1.2
+}
+.ja-static {
+  pointer-events:none
+}
+.ja-last {
+  fill:none;
+  stroke:#eecf8a99;
+  stroke-width:1.6
+}
+.ja-card__shadow {
+  fill:#0006
+}
+.ja-card__body {
+  stroke-width:2
+}
+.ja-card.is-red .ja-card__body{
+  fill:url(#jag-red);
+  stroke:#7d130e
+}
+.ja-card.is-blue .ja-card__body{
+  fill:url(#jag-blue);
+  stroke:#121d3f
+}
+.ja-card.is-back .ja-card__body{
+  fill:url(#jag-back);
+  stroke:#060a16
+}
+.ja-card__key {
+  fill:none;
+  stroke:#ffecd26b;
+  stroke-width:1.2
+}
+.ja-card.is-back .ja-card__key{
+  stroke:#eecf8a4d;
+  stroke-dasharray:3 2
+}
+.ja-card__gloss {
+  fill:#fff3
+}
+.ja-card.is-back .ja-card__gloss{
+  fill:#ffffff0f
+}
+.ja-card__txt {
+  fill:#fff6e8;
+  font-family:inherit;
+  font-size:34px;
+  font-weight:900;
+  letter-spacing:2px;
+  paint-order:stroke;
+  stroke:#00000038;
+  stroke-width:3px
+}
+.ja-card__seal {
+  fill:#eecf8a1a;
+  stroke:#eecf8a9e;
+  stroke-width:1.6
+}
+.ja-card__sealtxt {
+  fill:#ecd39a;
+  font-family:"Noto Serif SC",Songti SC,serif;
+  font-size:27px;
+  font-weight:900
+}
+.ja-card__stud {
+  fill:#eecf8a80
+}
+.ja-pip {
+  fill:#0000004d
+}
+.ja-pip.is-on {
+  fill:#ffe9b8
+}
+.ja-ico {
+  fill:#ffe9b8;
+  stroke:#ffe9b8;
+  stroke-width:0;
+  stroke-linecap:round
+}
+.ja-ico line{
+  stroke-width:2.2
+}
+.ja-card.is-hide {
+  opacity:0
+}
+.ja-card.is-last .ja-card__body{
+  stroke:var(--gold-2);
+  stroke-width:2.6
+}
+.ja-card.is-sel .ja-card__body{
+  stroke:var(--gold-2);
+  stroke-width:3
+}
+.ja-card.is-ghost {
+  pointer-events:none
+}

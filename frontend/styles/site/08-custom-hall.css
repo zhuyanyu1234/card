@@ -1,0 +1,245 @@
+.custom-stage {
+  height:100%;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  max-width:760px;
+  margin:0 auto;
+  width:100%;
+  padding:16px 14px calc(20px + env(safe-area-inset-bottom,0px));
+  box-sizing:border-box
+}
+@media(max-width:560px) {
+  .custom-stage{
+    padding:12px 12px calc(16px + env(safe-area-inset-bottom,0px))
+  }
+  .custom-stage .field label{
+    font-size:12.5px
+  }
+}
+.hall-list {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  margin-top:4px
+}
+.hall-empty {
+  text-align:center;
+  padding:42px 16px;
+  color:var(--muted);
+  border:1px dashed var(--line-strong);
+  border-radius:12px;
+  font-size:15px;
+  font-weight:700;
+  line-height:1.9
+}
+.hall-empty span{
+  font-size:12.5px;
+  font-weight:400;
+  opacity:.75
+}
+.hall-room {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:11px 13px;
+  border-radius:12px;
+  background:var(--panel-2);
+  border:1px solid var(--line)
+}
+.hall-room__main {
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  min-width:0
+}
+.hall-room__game {
+  font-size:14.5px;
+  font-weight:800;
+  color:var(--gold-2)
+}
+.hall-room__id {
+  font-size:12.5px;
+  color:var(--muted);
+  font-family:ui-monospace,monospace
+}
+.hall-room__host {
+  font-size:12px;
+  color:var(--muted);
+  opacity:.85
+}
+.hall-room__side {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex:0 0 auto
+}
+.hall-room__count {
+  font-size:13px;
+  font-weight:700;
+  color:var(--text)
+}
+.hall-room__count.full {
+  color:var(--red-soft)
+}
+.hall-room__btn {
+  padding:8px 18px;
+  font-size:13.5px
+}
+.hall-join {
+  padding:12px 14px 14px;
+  margin-bottom:12px;
+  border-radius:12px;
+  background:#0000002e;
+  border:1px solid var(--line-strong)
+}
+@media(max-width:560px) {
+  .casual-bar .hall-create{
+    padding:8px 14px;
+    font-size:13.5px
+  }
+  .hall-room{
+    padding:10px 11px
+  }
+}
+#online-pill {
+  font-weight:800;
+  color:#fff6e0;
+  background:#3c080a73;
+  border:1px solid rgba(255,210,120,.45);
+  white-space:nowrap
+}
+@media(orientation:landscape)and (max-height:480px) {
+  .topbar{
+    padding:2px 8px;
+    gap:4px
+  }
+  .topbar .room{
+    font-size:11px
+  }
+  .topbar .pill{
+    font-size:10px;
+    padding:1px 6px
+  }
+  .topbar button{
+    font-size:11px;
+    padding:3px 7px
+  }
+  .quick-chat{
+    gap:3px
+  }
+  .qc-btn{
+    font-size:9.5px;
+    padding:2px 6px;
+    min-height:28px
+  }
+  .counter{
+    padding:3px 8px;
+    margin-top:2px;
+    gap:6px
+  }
+  .counter__grid{
+    gap:4px
+  }
+  .counter__cell{
+    padding:1px 5px
+  }
+  .hand{
+    min-height:84px;
+    padding:14px 8px 2px
+  }
+  .card{
+    width:48px;
+    height:68px
+  }
+  .my-played .card{
+    width:38px;
+    height:54px
+  }
+  .played .card{
+    width:34px;
+    height:48px
+  }
+  .played{
+    top:28%;
+    max-width:34%
+  }
+  .middle{
+    padding:2px 0
+  }
+  .seat--side{
+    width:104px;
+    padding:5px 4px 4px;
+    top:4px;
+    gap:1px;
+    border-radius:12px
+  }
+  .seat__name{
+    font-size:10px
+  }
+  .seat__avatar{
+    width:34px;
+    height:34px
+  }
+  .seat__count{
+    min-width:18px;
+    height:18px;
+    font-size:10px
+  }
+  .seat__reveal{
+    max-height:40px
+  }
+  .actions{
+    gap:6px
+  }
+  .actions .primary{
+    min-width:92px;
+    font-size:14px;
+    padding:8px 16px
+  }
+  .actions button:not(.ghost) {
+    font-size:13px;
+    padding:8px 14px
+  }
+  .act-btn{
+    min-width:92px;
+    padding:8px 16px;
+    font-size:14px;
+    letter-spacing:1px
+  }
+  .phase-actions{
+    min-height:40px;
+    gap:10px
+  }
+  .phase-actions__tip{
+    font-size:11px
+  }
+  .chat-box{
+    min-width:108px;
+    max-width:170px
+  }
+  .chat-log{
+    max-height:22px;
+    font-size:10px
+  }
+  .chat-input{
+    padding:3px 8px
+  }
+  .center{
+    top:2px;
+    gap:2px
+  }
+  .bottom-cards,.lastplay{
+    min-height:34px
+  }
+  .lastplay{
+    min-height:22px
+  }
+  .timer{
+    min-height:14px;
+    font-size:11px
+  }
+  .timer b{
+    font-size:13px
+  }
+}

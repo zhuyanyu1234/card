@@ -1,0 +1,17 @@
+  <!-- 结算浮层 -->
+  <div class="overlay" id="overlay-result">
+    <div class="result-card">
+      <h2 id="res-title">本局结束</h2>
+      <p class="act-sub" id="res-sub"></p>
+      <div class="score-list" id="res-scores"></div>
+      <div class="mult-breakdown" id="res-breakdown"></div>
+      <p style="color:var(--muted);font-size:12px;margin:4px 0 0" id="res-luck"></p>
+      <p class="res-rank" id="res-rank"></p>
+      <!-- 掼蛋：未过 A 时 6 秒后自动开下一副（倒计时 + 进贡预告） -->
+      <p class="gd-next-line" id="gd-next-line" hidden></p>
+      <div class="row">
+        <button class="primary" id="btn-again">再来一局</button>
+        <button class="ghost" id="btn-exit">离开房间</button>
+      </div>
+    </div>
+  </div>

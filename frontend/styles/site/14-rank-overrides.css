@@ -1,0 +1,118 @@
+#loginOverlay .tabs button.on{
+  background:#d6b26a29!important;
+  color:var(--gold-2)!important;
+  box-shadow:inset 0 0 0 1px #d6b26a73
+}
+#rankOverlay .rank-table thead{
+  display:none
+}
+#rankOverlay #rankTableBody{
+  display:block
+}
+#rankOverlay .hist-row.lb-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:transparent!important;
+  border:0!important;
+  border-bottom:1px solid var(--line)!important;
+  border-radius:0!important;
+  padding:10px 6px!important;
+  font-size:13px
+}
+#rankOverlay .hist-row.lb-row:last-child{
+  border-bottom:0!important
+}
+#rankOverlay .hist-row.lb-row:hover{
+  background:#ffffff09!important
+}
+#rankOverlay .lb-no{
+  width:30px;
+  flex:0 0 30px;
+  text-align:center;
+  color:var(--muted)
+}
+#rankOverlay .lb-name{
+  flex:1 1 auto;
+  min-width:0;
+  color:var(--text);
+  font-weight:600;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis
+}
+#rankOverlay .lb-rank{
+  flex:0 0 auto;
+  font-size:11.5px
+}
+#rankOverlay .lb-rate{
+  flex:0 0 auto;
+  font-size:11.5px;
+  color:var(--muted)
+}
+#rankOverlay .lb-beans{
+  flex:0 0 auto;
+  color:var(--gold-2)!important;
+  font-weight:800
+}
+#rankOverlay .lb-row--me{
+  background:#d6b26a1a!important
+}
+#rankOverlay .lb-row--me .lb-name{
+  color:var(--gold-2)!important
+}
+#rankOverlay .lb-me{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:2px 22px 10px;
+  padding:10px 14px;
+  border-radius:12px;
+  background:#d6b26a1f;
+  border:1px solid rgba(214,178,106,.4);
+  font-size:13px
+}
+#rankOverlay .lb-me[hidden]{
+  display:none
+}
+#rankOverlay .lb-me b{
+  font-family:"Noto Serif SC","Source Han Serif SC",Songti SC,STSong,serif;
+  font-size:15px;
+  color:var(--gold-2);
+  letter-spacing:.04em
+}
+#rankOverlay .lb-me__name{
+  flex:1 1 auto;
+  min-width:0;
+  font-weight:700;
+  color:var(--text);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis
+}
+#rankOverlay .lb-me .lb-rank{
+  flex:0 0 auto;
+  font-size:11.5px
+}
+#rankOverlay .lb-me .lb-rate{
+  flex:0 0 auto;
+  font-size:11.5px;
+  color:var(--muted)
+}
+#rankOverlay .lb-me .lb-beans{
+  flex:0 0 auto;
+  color:var(--gold-2);
+  font-weight:800
+}
+#rankOverlay .lb-me__none{
+  color:var(--muted);
+  font-size:12.5px
+}
+@media(max-width:760px) {
+  #rankOverlay .lb-me{
+    margin:2px 14px 8px;
+    padding:9px 11px;
+    flex-wrap:wrap;
+    row-gap:4px
+  }
+}

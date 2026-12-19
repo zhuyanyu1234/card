@@ -1,0 +1,18 @@
+<!-- ===== Matching modal ===== -->
+<div class="overlay" id="matchOverlay" role="dialog" aria-modal="true" aria-labelledby="matchTitle">
+  <div class="modal match-modal">
+    <div class="match-avatars">
+      <span class="m-av wait" id="mAv1">?</span>
+      <span class="m-av me" id="mAvMe">我</span>
+      <span class="m-av wait" id="mAv2">?</span>
+    </div>
+    <h3 id="matchTitle">正在为你匹配对手</h3>
+    <p id="matchRoomLine">初级场 · 底分 1 · 正在寻找两位真人玩家…</p>
+    <div class="match-status" id="matchStatus"><span class="pulse-dot"></span>搜索中…（当前 <b id="match-count">-</b> 人排队）</div>
+    <div class="match-bar" role="progressbar" aria-label="匹配进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><i id="matchBarFill"></i></div>
+    <div class="match-actions">
+      <button class="btn btn-ghost" type="button" id="cancelMatchBtn">取消匹配</button>
+      <button class="btn btn-gold" type="button" id="enterTableBtn" style="display:none">进入牌桌 →</button>
+    </div>
+  </div>
+</div>

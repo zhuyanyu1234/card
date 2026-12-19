@@ -5,13 +5,17 @@
   "type": "module",
   "description": "Full-stack card & casual games site on Cloudflare Workers + Durable Objects + D1 (no ACE, no rate limits, no CAPTCHA).",
   "scripts": {
+    "build": "node scripts/build-frontend.mjs && node scripts/version-assets.mjs",
+    "predev": "npm run build",
     "dev": "wrangler dev --local --port 8899",
-    "deploy": "node scripts/version-assets.mjs && wrangler deploy",
+    "predeploy": "npm run build",
+    "deploy": "wrangler deploy",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "test": "node --test test/*.test.js"
   },
   "devDependencies": {
-    "wrangler": "^4.40.0"
+    "wrangler": "^4.40.0",
+    "esbuild": "^0.28.2"
   }
 }

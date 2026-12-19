@@ -1,0 +1,80 @@
+<!-- ===== 飞行棋对局页原型 ===== -->
+<section class="board-view" id="view-feixing" hidden aria-label="飞行棋对局页原型">
+  <div class="bv-top">
+    <button class="bv-back" type="button" data-back>← 返回大厅</button>
+    <div>
+      <h2 class="bv-title">飞行棋 · 四人乱斗</h2>
+      <div class="bv-sub">休闲场 飞行棋桌 · 4 人局 · 第 18 回合 · 撞机、跳格、飞格全开</div>
+    </div>
+    <div class="bv-actions">
+      <button type="button" data-bv-toast="规则：掷到 6 起飞并再掷一次；落同色格跳 4 格；落飞格直飞对面；把对手撞回机场（原型演示）">规则</button>
+      <button type="button" data-bv-toast="已开启托管，系统会替你掷骰（原型演示）">托管</button>
+      <button type="button" class="danger" data-bv-toast="原型演示：离开会判负，本次未真的结束对局">离开</button>
+    </div>
+  </div>
+
+  <div class="bv-status"><span class="live"></span><span>轮到 <b>你（红方）</b> 掷骰子 · 红色 ✈ 是你的领队机，已经绕场大半圈；掷到 <b>6</b> 可以再掷一次。</span></div>
+
+  <div class="bv-layout">
+    <aside class="bv-side">
+      <div class="bv-panel">
+        <h4>掷骰子</h4>
+        <div class="fx-dicebox">
+          <div class="fx-diceface" id="fxDiceFace" aria-label="骰子点数">⚄</div>
+          <div class="fx-roll">
+            <button class="btn btn-gold" type="button" id="fxRollBtn">掷骰子</button>
+            <p id="fxDiceMsg">点按钮掷骰，领队机会按点数沿航线前进。</p>
+          </div>
+        </div>
+      </div>
+      <div class="bv-panel">
+        <h4>四位玩家 · 按进度</h4>
+        <div class="bv-player turn">
+          <span class="av" style="background:#f3b7b7">你</span>
+          <span><span class="nm">你 · 红方</span><div class="dt">领队机进度 <span id="fxMyProg">38</span> / 52 · 1 架已进港道</div></span>
+          <span class="tm" id="fxTimer">20</span>
+        </div>
+        <div class="bv-player">
+          <span class="av" style="background:#b5dfc2">绿</span>
+          <span><span class="nm">绿方</span><div class="dt">领队机进度 21 / 52</div></span>
+          <span class="tm">—</span>
+        </div>
+        <div class="bv-player">
+          <span class="av" style="background:#f7df9f">黄</span>
+          <span><span class="nm">黄方</span><div class="dt">领队机进度 47 / 52，快到终点了</div></span>
+          <span class="tm">—</span>
+        </div>
+        <div class="bv-player">
+          <span class="av" style="background:#b3cdf2">蓝</span>
+          <span><span class="nm">蓝方</span><div class="dt">领队机进度 9 / 52 · 刚被撞回过一次</div></span>
+          <span class="tm">—</span>
+        </div>
+      </div>
+      <div class="bv-panel">
+        <h4>对局记录</h4>
+        <ul class="bv-log" id="fxLog">
+          <li><b>黄方</b> 掷到 4，落入飞格直飞 12 格，全场最快</li>
+          <li><b>绿方</b> 掷到 6 起飞一架新飞机，并获得连掷</li>
+          <li><b>红方（你）</b> 上回合把蓝方飞机撞回了机场</li>
+        </ul>
+      </div>
+      <div class="bv-panel">
+        <h4>快捷语</h4>
+        <div class="bv-chat">
+          <button type="button" data-bv-toast="已发送：手下留情，别撞我">手下留情，别撞我</button>
+          <button type="button" data-bv-toast="已发送：就差一个 6">就差一个 6</button>
+          <button type="button" data-bv-toast="已发送：这把我预感要赢">这把我预感要赢</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="bv-board-order">
+      <div class="fx-board-wrap">
+        <div class="fx-board">
+          <div class="fx-grid" id="fxGrid" aria-label="飞行棋棋盘，四色机场在四角，十字航线环绕"></div>
+        </div>
+        <div class="jq-legend" style="color:#bcd6ee"><span><b style="color:#ffd98a">✦ 安全格</b> 停在这里不会被撞</span><span><b style="color:#ffd98a">同色跳格</b> 落同色格前进 4 格</span><span><b style="color:#ffd98a">终点</b> 中央四色区，先全员到港者胜</span></div>
+      </div>
+    </div>
+  </div>
+</section>

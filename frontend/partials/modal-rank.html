@@ -1,0 +1,29 @@
+<!-- ===== 排行榜弹窗（财富/段位/棋类 Elo/周胜率 多 tab） ===== -->
+<div class="overlay" id="rankOverlay" role="dialog" aria-modal="true" aria-labelledby="rankTitle">
+  <div class="modal rank-modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="rankTitle">排行榜</h3>
+        <p id="rankSub">按欢乐豆排名 · 段位与胜率为本赛季数据</p>
+      </div>
+      <button class="modal-x" type="button" data-close="rankOverlay" aria-label="关闭">✕</button>
+    </div>
+    <div class="lb-tabs" id="lbTabs">
+      <button class="lb-tab active" type="button" data-lb="beans">财富榜</button>
+      <button class="lb-tab" type="button" data-lb="stars">斗地主段位</button>
+      <button class="lb-tab" type="button" data-lb="season">赛季星榜</button>
+      <button class="lb-tab" type="button" data-lb="elo:xiangqi">象棋</button>
+      <button class="lb-tab" type="button" data-lb="elo:gomoku">五子棋</button>
+      <button class="lb-tab" type="button" data-lb="elo:go">围棋</button>
+    </div>
+    <div class="lb-tabs lb-tabs--sub" id="lbSubTabs" hidden></div>
+    <div class="lb-me" id="lb-me" hidden></div>
+    <div class="rank-scroll">
+      <table class="rank-table">
+        <thead><tr id="lbHead"><th>排名</th><th>玩家</th><th>段位</th><th>胜率</th><th>欢乐豆</th></tr></thead>
+        <tbody id="rankTableBody"></tbody>
+      </table>
+    </div>
+    <div style="padding:14px 26px 22px"><button class="btn btn-ghost" type="button" data-close="rankOverlay" style="width:100%">关闭</button></div>
+  </div>
+</div>

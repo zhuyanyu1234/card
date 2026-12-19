@@ -1,0 +1,703 @@
+@keyframes dealIn{
+  from{
+    opacity:0;
+    translate:0 84px
+  }
+  to{
+    opacity:1;
+    translate:0 0
+  }
+}
+/* 打开首页时牌扇展开：10 / Q / K / A / 大王先叠成一摞落下，再依次向外扇开到展开位（70% 处略过冲再回落） */
+@keyframes unfold1{
+  0%{
+    transform:rotate(0deg) translateY(26px)
+  }
+  70%{
+    transform:rotate(-39deg) translateY(10px)
+  }
+  100%{
+    transform:rotate(-36deg) translateY(12px)
+  }
+}
+@keyframes unfold2{
+  0%{
+    transform:rotate(0deg) translateY(26px)
+  }
+  70%{
+    transform:rotate(-20deg) translateY(-2px)
+  }
+  100%{
+    transform:rotate(-18deg) translateY(0)
+  }
+}
+@keyframes unfold3{
+  0%{
+    transform:rotate(0deg) translateY(26px)
+  }
+  70%{
+    transform:rotate(0deg) translateY(-7px)
+  }
+  100%{
+    transform:rotate(0deg) translateY(-4px)
+  }
+}
+@keyframes unfold4{
+  0%{
+    transform:rotate(0deg) translateY(26px)
+  }
+  70%{
+    transform:rotate(20deg) translateY(-2px)
+  }
+  100%{
+    transform:rotate(18deg) translateY(0)
+  }
+}
+@keyframes unfold5{
+  0%{
+    transform:rotate(0deg) translateY(26px)
+  }
+  70%{
+    transform:rotate(39deg) translateY(10px)
+  }
+  100%{
+    transform:rotate(36deg) translateY(12px)
+  }
+}
+.pcard {
+  animation:dealIn .65s cubic-bezier(.2,.8,.3,1) backwards
+}
+.pcard.c1 {
+  animation:dealIn .65s cubic-bezier(.2,.8,.3,1) backwards,unfold1 1.05s cubic-bezier(.22,.9,.3,1) .05s backwards
+}
+.pcard.c2 {
+  animation:dealIn .65s cubic-bezier(.2,.8,.3,1) .1s backwards,unfold2 1.05s cubic-bezier(.22,.9,.3,1) .15s backwards
+}
+.pcard.c3 {
+  animation:dealIn .65s cubic-bezier(.2,.8,.3,1) .2s backwards,unfold3 1.05s cubic-bezier(.22,.9,.3,1) .25s backwards
+}
+.pcard.c4 {
+  animation:dealIn .65s cubic-bezier(.2,.8,.3,1) .3s backwards,unfold4 1.05s cubic-bezier(.22,.9,.3,1) .35s backwards
+}
+.pcard.joker {
+  animation:dealIn .65s cubic-bezier(.2,.8,.3,1) .42s backwards,unfold5 1.05s cubic-bezier(.22,.9,.3,1) .47s backwards
+}
+@keyframes chipFloat{
+  from{
+    transform:translateY(0)
+  }
+  to{
+    transform:translateY(-6px)
+  }
+}
+.fan-chip {
+  animation:riseIn .7s ease .55s backwards,chipFloat 4.5s ease-in-out 1.4s infinite alternate
+}
+.fan-chip.br {
+  animation-delay:.7s,2.2s
+}
+.btn-match {
+  animation-duration:3.6s
+}
+.btn-match .main{
+  white-space:nowrap
+}
+/* scroll reveal (JS adds .rv, then .in when visible) */
+.rv {
+  transition:transform .6s cubic-bezier(.2,.8,.3,1)
+}
+.rv:not(.in) {
+  transform:translateY(18px)
+}
+.heat i{
+  transition:width 1.1s cubic-bezier(.2,.8,.3,1) .2s
+}
+/* showcase motion: 军旗 / 棋子 / 航线 / 骰子 / 飞机 */
+.jq-flag {
+  transform-origin:0 50%;
+  animation:flagWave 3s ease-in-out infinite
+}
+@keyframes flagWave{
+  0%,100%{
+    transform:rotate(0)
+  }
+  50%{
+    transform:rotate(-2.4deg)
+  }
+}
+.jq-tile {
+  animation:tileFloat 3.6s ease-in-out infinite
+}
+.jq-tiles .jq-tile:nth-child(2) {
+  animation-delay:.4s
+}
+.jq-tiles .jq-tile:nth-child(3) {
+  animation-delay:.8s
+}
+@keyframes tileFloat{
+  0%,100%{
+    transform:translateY(0)
+  }
+  50%{
+    transform:translateY(-4px)
+  }
+}
+.fx-route path{
+  animation:dashMarch 1.3s linear infinite
+}
+@keyframes dashMarch{
+  to{
+    stroke-dashoffset:-34
+  }
+}
+.fx-dice {
+  animation:diceRock 3.2s ease-in-out infinite
+}
+@keyframes diceRock{
+  0%,100%{
+    transform:rotate(-8deg)
+  }
+  50%{
+    transform:rotate(-2deg) translateY(-4px)
+  }
+}
+.fx-plane-dot {
+  animation:planeBob 2.8s ease-in-out infinite
+}
+.fx-planes .fx-plane-dot:nth-child(2) {
+  animation-delay:.35s
+}
+.fx-planes .fx-plane-dot:nth-child(3) {
+  animation-delay:.7s
+}
+.fx-planes .fx-plane-dot:nth-child(4) {
+  animation-delay:1.05s
+}
+@keyframes planeBob{
+  0%,100%{
+    transform:translateY(0)
+  }
+  50%{
+    transform:translateY(-5px)
+  }
+}
+/* hover micro-motion */
+.game-tile {
+  transition:transform .25s ease
+}
+.game:hover .game-tile{
+  transform:translateY(-3px) rotate(-4deg) scale(1.07)
+}
+.rank-row {
+  transition:background .15s ease,transform .2s ease
+}
+.rank-row:hover{
+  transform:translateX(4px)
+}
+.brand-mark {
+  transition:transform .3s ease
+}
+.brand:hover .brand-mark{
+  transform:rotate(3deg) scale(1.05)
+}
+.m-av.me {
+  animation:avPulse 1.8s ease-in-out infinite
+}
+@keyframes avPulse{
+  0%,100%{
+    box-shadow:0 0 0 0 rgba(238,207,138,.45)
+  }
+  50%{
+    box-shadow:0 0 0 7px rgba(238,207,138,0)
+  }
+}
+.beans-chip.pop .coin{
+  animation:coinSpin .6s ease
+}
+@keyframes coinSpin{
+  from{
+    transform:rotateY(0)
+  }
+  to{
+    transform:rotateY(360deg)
+  }
+}
+/* ---------- Lobby motion v2: 更多动画 ---------- */
+/* 首屏氛围：暖光缓慢漂移 + 标题金字下划线展开 + 牌扇整体轻摆 */
+.hero::after{
+  content:"";
+  position:absolute;
+  inset:-12% -6%;
+  pointer-events:none;
+  background:radial-gradient(620px 320px at 28% 18%,rgba(238,207,138,.08),transparent 62%),radial-gradient(520px 300px at 82% 78%,rgba(95,214,138,.05),transparent 60%);
+  animation:ambientDrift 11s ease-in-out infinite alternate;
+}
+@keyframes ambientDrift{
+  from{
+    transform:translate(-14px,-6px)
+  }
+  to{
+    transform:translate(18px,10px)
+  }
+}
+.hero-inner,.hero .stats{
+  z-index:1
+}
+h1.hero-title em{
+  position:relative
+}
+h1.hero-title em::after{
+  content:"";
+  position:absolute;
+  left:1px;
+  right:1px;
+  bottom:3px;
+  height:3px;
+  border-radius:2px;
+  background:var(--gold);
+  transform-origin:0 50%;
+  animation:lineDraw .7s cubic-bezier(.2,.8,.3,1) .85s backwards;
+}
+@keyframes lineDraw{
+  from{
+    transform:scaleX(0)
+  }
+  to{
+    transform:scaleX(1)
+  }
+}
+.fan {
+  animation:fanBob 6.5s ease-in-out infinite alternate
+}
+@keyframes fanBob{
+  from{
+    translate:0 0;
+    rotate:-.8deg
+  }
+  to{
+    translate:0 -7px;
+    rotate:.9deg
+  }
+}
+.pcard.joker {
+  animation:dealIn .65s cubic-bezier(.2,.8,.3,1) .42s backwards,unfold5 1.05s cubic-bezier(.22,.9,.3,1) .47s backwards,jokerGlow 2.8s ease-in-out 1.9s infinite alternate
+}
+@keyframes jokerGlow{
+  from{
+    box-shadow:0 16px 30px rgba(0,0,0,.45),0 0 0 0 rgba(238,207,138,0),inset 0 0 0 1px rgba(0,0,0,.08)
+  }
+  to{
+    box-shadow:0 16px 30px rgba(0,0,0,.45),0 0 26px 3px rgba(238,207,138,.38),inset 0 0 0 1px rgba(0,0,0,.08)
+  }
+}
+.fan-chip .timer-ring{
+  animation:ringBeat 1.6s ease-in-out infinite
+}
+@keyframes ringBeat{
+  0%,100%{
+    transform:scale(1)
+  }
+  50%{
+    transform:scale(1.1)
+  }
+}
+.fan-table {
+  animation:tableGlow 5.5s ease-in-out infinite alternate
+}
+@keyframes tableGlow{
+  from{
+    box-shadow:0 0 0 3px rgba(214,178,106,.3),0 30px 60px rgba(0,0,0,.5),inset 0 0 80px rgba(0,0,0,.45)
+  }
+  to{
+    box-shadow:0 0 0 3px rgba(214,178,106,.5),0 30px 64px rgba(0,0,0,.5),inset 0 0 92px rgba(0,0,0,.4)
+  }
+}
+/* 金色微粒（JS 生成，仅装饰） */
+.dust {
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none
+}
+.dust i{
+  position:absolute;
+  bottom:-12px;
+  border-radius:50%;
+  opacity:0;
+  background:radial-gradient(circle at 38% 35%,#f7e2a0,rgba(214,178,106,.55) 60%,transparent 72%);
+  animation:dustRise linear infinite;
+}
+@keyframes dustRise{
+  0%{
+    transform:translate3d(0,0,0);
+    opacity:0
+  }
+  12%{
+    opacity:.75
+  }
+  55%{
+    transform:translate3d(14px,-46vh,0)
+  }
+  88%{
+    opacity:.4
+  }
+  100%{
+    transform:translate3d(-8px,-88vh,0);
+    opacity:0
+  }
+}
+/* 顶栏：导航下划线滑入、豆子芯片呼吸光晕 */
+.nav a{
+  position:relative
+}
+.nav a::after{
+  content:"";
+  position:absolute;
+  left:13px;
+  right:13px;
+  bottom:5px;
+  height:2px;
+  border-radius:2px;
+  background:var(--gold-2);
+  transform:scaleX(0);
+  transform-origin:0 50%;
+  transition:transform .28s ease;
+}
+.nav a:hover::after{
+  transform:scaleX(1)
+}
+.nav a.active::after{
+  background:#171106;
+  transform:scaleX(1)
+}
+.beans-chip.show {
+  animation:chipGlow 3.2s ease-in-out infinite alternate
+}
+@keyframes chipGlow{
+  from{
+    box-shadow:0 0 0 0 rgba(214,178,106,0)
+  }
+  to{
+    box-shadow:0 0 14px 1px rgba(214,178,106,.35)
+  }
+}
+/* 金色按钮流光已改为背景层动画（见 .btn-gold 的 background-image + goldSheen），不再用溢出的伪元素 */
+/* 数据条：hover 暖色底 + 在线人数跳动时的小脉冲 */
+.stat {
+  transition:background .25s ease
+}
+.stat:hover{
+  background:rgba(238,207,138,.05)
+}
+.stat .num.tick{
+  animation:numTick .45s ease
+}
+@keyframes numTick{
+  0%{
+    transform:scale(1)
+  }
+  40%{
+    transform:scale(1.13)
+  }
+  100%{
+    transform:scale(1)
+  }
+}
+/* 场次卡：hover 扫光、热度条反光、最热标签脉冲、在线点呼吸 */
+.room::before{
+  content:"";
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:0;
+  width:44%;
+  z-index:1;
+  pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.08),transparent);
+  transform:translateX(-240%) skewX(-16deg);
+  transition:transform .8s ease;
+}
+.room:hover::before{
+  transform:translateX(320%) skewX(-16deg)
+}
+.room.featured {
+  animation:featuredGlow 3.4s ease-in-out infinite alternate
+}
+@keyframes featuredGlow{
+  from{
+    box-shadow:0 0 0 0 rgba(214,178,106,0)
+  }
+  to{
+    box-shadow:0 10px 30px rgba(0,0,0,.3),0 0 22px 1px rgba(214,178,106,.28)
+  }
+}
+.heat i{
+  position:relative;
+  overflow:hidden
+}
+.heat i::after{
+  content:"";
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:0;
+  width:38%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);
+  animation:heatShine 2.9s ease-in-out infinite;
+}
+@keyframes heatShine{
+  0%,55%{
+    transform:translateX(-110%)
+  }
+  95%,100%{
+    transform:translateX(300%)
+  }
+}
+.room-tag.hot {
+  animation:tagPulse 1.9s ease-in-out infinite
+}
+@keyframes tagPulse{
+  0%,100%{
+    transform:scale(1)
+  }
+  50%{
+    transform:scale(1.07)
+  }
+}
+.room-players .dot,.show-players .dot{
+  animation:pulse 1.7s ease-in-out infinite
+}
+.room-enter {
+  transition:background .15s ease,transform .25s cubic-bezier(.34,1.56,.64,1)
+}
+.room:hover .room-enter{
+  transform:translateX(3px)
+}
+/* 福利标签随卡片浮现逐个弹入 */
+@keyframes tagPop{
+  from{
+    opacity:0;
+    transform:scale(.55) translateY(6px)
+  }
+  to{
+    opacity:1;
+    transform:none
+  }
+}
+/* 棋盘专区：军棋沙盘扫光、飞行棋云层漂移 + 标签弹入 */
+.show-junqi .show-visual::before{
+  content:"";
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:0;
+  width:30%;
+  z-index:1;
+  pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,252,230,.35),transparent);
+  animation:scanSweep 5.2s ease-in-out infinite;
+}
+@keyframes scanSweep{
+  0%,58%{
+    transform:translateX(-130%) skewX(-14deg)
+  }
+  92%,100%{
+    transform:translateX(460%) skewX(-14deg)
+  }
+}
+.show-feixing .show-visual::before{
+  content:"";
+  position:absolute;
+  top:12%;
+  left:-12%;
+  width:46%;
+  height:34%;
+  pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,255,255,.5),transparent);
+  animation:cloudDrift 9s ease-in-out infinite alternate;
+}
+@keyframes cloudDrift{
+  from{
+    transform:translateX(0)
+  }
+  to{
+    transform:translateX(120%)
+  }
+}
+.show-card.in .show-tags span{
+  animation:tagPop .5s cubic-bezier(.34,1.56,.64,1) backwards
+}
+.show-card.in .show-tags span:nth-child(2) {
+  animation-delay:.08s
+}
+.show-card.in .show-tags span:nth-child(3) {
+  animation-delay:.16s
+}
+.show-card.in .show-tags span:nth-child(4) {
+  animation-delay:.24s
+}
+/* 更多游戏：卡片 hover 扫光、图标回弹更弹 */
+.game {
+  position:relative;
+  overflow:hidden
+}
+.game::after{
+  content:"";
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:0;
+  width:40%;
+  pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.07),transparent);
+  transform:translateX(-260%) skewX(-16deg);
+  transition:transform .75s ease;
+}
+.game:hover::after{
+  transform:translateX(340%) skewX(-16deg)
+}
+.game-tile {
+  transition-timing-function:cubic-bezier(.34,1.56,.64,1)
+}
+/* 排行榜：整行随面板浮现逐行滑入、冠军行金色流光 + 名次徽章呼吸 */
+.panel.in .rank-row,.panel.in .event-item{
+  animation:rowIn .55s cubic-bezier(.2,.8,.3,1) backwards
+}
+.panel.in .rank-row:nth-of-type(3),.panel.in .event-item:nth-of-type(3) {
+  animation-delay:.1s
+}
+.panel.in .rank-row:nth-of-type(4),.panel.in .event-item:nth-of-type(4) {
+  animation-delay:.18s
+}
+.panel.in .rank-row:nth-of-type(5) {
+  animation-delay:.26s
+}
+.panel.in .rank-row:nth-of-type(6) {
+  animation-delay:.34s
+}
+.panel.in .rank-row:nth-of-type(7) {
+  animation-delay:.42s
+}
+@keyframes rowIn{
+  from{
+    opacity:0;
+    transform:translateX(-14px)
+  }
+  to{
+    opacity:1;
+    transform:none
+  }
+}
+.rank-row.champ {
+  position:relative;
+  overflow:hidden
+}
+.rank-row.champ::after{
+  content:"";
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:0;
+  width:36%;
+  pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(238,207,138,.13),transparent);
+  animation:scanSweep 4.6s ease-in-out infinite;
+}
+.rank-row.champ .rank-no{
+  animation:avPulse 2.1s ease-in-out infinite
+}
+.event-date {
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1)
+}
+.event-item:hover .event-date{
+  transform:translateY(-3px) rotate(-3deg)
+}
+/* 签到按钮：呼吸光圈吸引点击 */
+#checkinBtn {
+  animation:btnPulse 2.3s ease-in-out infinite
+}
+@keyframes btnPulse{
+  0%,100%{
+    box-shadow:0 0 0 0 rgba(238,207,138,.45)
+  }
+  55%{
+    box-shadow:0 0 0 8px rgba(238,207,138,0)
+  }
+}
+#checkinBtn:disabled{
+  animation:none
+}
+/* 三步开局：hover 抬起 */
+.step {
+  transition:transform .25s ease,background .25s ease
+}
+.step:hover{
+  transform:translateY(-4px);
+  background:var(--panel-2)
+}
+/* 弹窗：匹配进度条纹流动、等待头像弹跳 */
+.match-bar i{
+  background:linear-gradient(90deg,var(--gold-deep),var(--gold-2)),repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 10px,transparent 10px 20px);
+  background-blend-mode:overlay;
+  animation:stripesMove .7s linear infinite;
+}
+@keyframes stripesMove{
+  to{
+    background-position:0 0,28px 0
+  }
+}
+.m-av.wait {
+  animation:waitBounce 1.15s ease-in-out infinite
+}
+#mAv2 {
+  animation-delay:.28s
+}
+@keyframes waitBounce{
+  0%,100%{
+    transform:translateY(0)
+  }
+  50%{
+    transform:translateY(-6px)
+  }
+}
+/* toast */
+.toasts {
+  position:fixed;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:100;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  align-items:center;
+  width:min(92vw,440px)
+}
+.toast {
+  background:#f3ecd9;
+  color:#1c241e;
+  border-radius:12px;
+  padding:12px 18px;
+  font-size:14px;
+  font-weight:600;
+  box-shadow:0 14px 34px rgba(0,0,0,.45);
+  display:flex;
+  gap:9px;
+  align-items:center;
+  max-width:100%;
+  text-align:center;
+  animation:toastIn .25s ease;
+}
+.toast .tick{
+  color:#177245;
+  font-weight:900
+}
+@keyframes toastIn{
+  from{
+    opacity:0;
+    transform:translateY(8px)
+  }
+  to{
+    opacity:1;
+    transform:none
+  }
+}

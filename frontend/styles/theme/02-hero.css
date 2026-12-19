@@ -1,0 +1,266 @@
+/* ---------- Hero ---------- */
+.hero {
+  position:relative;
+  overflow:hidden;
+  background:radial-gradient(1100px 480px at 78% -10%,rgba(238,207,138,.14),transparent 55%),radial-gradient(900px 600px at 12% 110%,rgba(20,82,57,.85),transparent 60%),linear-gradient(180deg,var(--felt-2) 0%,var(--felt) 58%,var(--ink) 100%);
+  border-bottom:1px solid var(--line);
+}
+.hero::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  opacity:.5;
+  pointer-events:none;
+  background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1px);
+  background-size:22px 22px;
+}
+.hero-inner {
+  position:relative;
+  max-width:1180px;
+  margin:0 auto;
+  padding:52px 20px 0;
+  display:grid;
+  grid-template-columns:1.08fr .92fr;
+  gap:28px;
+  align-items:center;
+}
+.hero-eyebrow {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-size:12px;
+  letter-spacing:.18em;
+  color:var(--gold-2);
+  border:1px solid rgba(214,178,106,.4);
+  border-radius:999px;
+  padding:6px 12px;
+  background:rgba(0,0,0,.22);
+  font-weight:700;
+}
+.hero-eyebrow .dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#5fd68a;
+  box-shadow:0 0 0 4px rgba(95,214,138,.18);
+  animation:pulse 1.8s ease-in-out infinite
+}
+h1.hero-title {
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;
+  font-weight:900;
+  font-size:clamp(38px,5.4vw,62px);
+  line-height:1.12;
+  letter-spacing:.02em;
+  margin:20px 0 14px;
+  color:var(--paper-2);
+}
+h1.hero-title em{
+  font-style:normal;
+  color:var(--gold-2)
+}
+.hero-lead {
+  font-size:16px;
+  line-height:1.75;
+  color:#cfddcf;
+  max-width:34em;
+  margin:0 0 26px
+}
+.hero-cta {
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  align-items:center
+}
+.btn-match {
+  font-size:17px;
+  padding:14px 28px;
+  border-radius:14px;
+}
+.btn-match .sub{
+  font-size:12px;
+  font-weight:500;
+  opacity:.75;
+  display:block;
+  line-height:1.2
+}
+.btn-match .main{
+  line-height:1.25
+}
+.hero-note {
+  font-size:12.5px;
+  color:var(--muted);
+  margin-top:14px
+}
+.hero-note b{
+  color:var(--gold-2);
+  font-weight:700
+}
+/* card fan visual */
+.fan-wrap {
+  position:relative;
+  min-height:340px;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center
+}
+.fan-table {
+  position:absolute;
+  bottom:-34px;
+  left:50%;
+  transform:translateX(-50%);
+  width:480px;
+  height:480px;
+  border-radius:50%;
+  background:radial-gradient(circle at 50% 42%,#17573c,#0d3524 68%);
+  border:14px solid #241708;
+  box-shadow:0 0 0 3px rgba(214,178,106,.35),0 30px 60px rgba(0,0,0,.5),inset 0 0 80px rgba(0,0,0,.45);
+}
+.fan-table::before{
+  content:"斗地主";
+  position:absolute;
+  top:15%;
+  left:50%;
+  transform:translateX(-50%);
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;
+  font-weight:900;
+  font-size:44px;
+  letter-spacing:.35em;
+  white-space:nowrap;
+  color:rgba(238,207,138,.08);
+}
+.fan-table::after{
+  content:"";
+  position:absolute;
+  inset:24px;
+  border-radius:50%;
+  border:1px solid rgba(238,207,138,.16);
+}
+.fan {
+  position:relative;
+  width:340px;
+  height:300px
+}
+.pcard {
+  position:absolute;
+  bottom:26px;
+  left:50%;
+  width:118px;
+  height:168px;
+  margin-left:-59px;
+  background:linear-gradient(160deg,#fffdf6,var(--paper) 70%);
+  border-radius:12px;
+  color:var(--black-suit);
+  box-shadow:0 16px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.08);
+  transform-origin:50% 115%;
+  padding:10px 12px;
+  transition:transform .35s ease;
+}
+.pcard .rank{
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;
+  font-weight:900;
+  font-size:26px;
+  line-height:1
+}
+.pcard .suit{
+  font-size:20px;
+  line-height:1.15
+}
+.pcard .big{
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  font-size:56px;
+  opacity:.92
+}
+.pcard.red {
+  color:var(--red)
+}
+.pcard.c1 {
+  transform:rotate(-36deg) translateY(12px)
+}
+.pcard.c2 {
+  transform:rotate(-18deg) translateY(0)
+}
+.pcard.c3 {
+  transform:rotate(0deg) translateY(-4px)
+}
+.pcard.c4 {
+  transform:rotate(18deg) translateY(0)
+}
+.pcard.joker {
+  transform:rotate(36deg) translateY(12px);
+  background:linear-gradient(160deg,#2b2b30,#101013);
+  color:var(--gold-2)
+}
+.pcard.joker .big{
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;
+  font-size:30px;
+  font-weight:900;
+  letter-spacing:.1em
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .fan-wrap:hover .pcard.c1{
+    transform:rotate(-41deg) translateY(10px)
+  }
+  .fan-wrap:hover .pcard.c2{
+    transform:rotate(-21deg) translateY(-4px)
+  }
+  .fan-wrap:hover .pcard.c3{
+    transform:rotate(0deg) translateY(-7px)
+  }
+  .fan-wrap:hover .pcard.c4{
+    transform:rotate(21deg) translateY(-4px)
+  }
+  .fan-wrap:hover .pcard.joker{
+    transform:rotate(41deg) translateY(10px)
+  }
+}
+.fan-chip {
+  position:absolute;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  background:rgba(6,16,12,.86);
+  border:1px solid var(--line-strong);
+  border-radius:12px;
+  padding:9px 13px;
+  font-size:12.5px;
+  color:var(--paper-dim);
+  box-shadow:var(--shadow);
+  backdrop-filter:blur(6px);
+}
+.fan-chip b{
+  color:#fff;
+  font-size:13.5px
+}
+.fan-chip.tl {
+  top:6px;
+  left:-8px
+}
+.fan-chip.br {
+  bottom:44px;
+  right:-16px
+}
+.fan-chip .mini-av{
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-size:11px;
+  font-weight:900;
+  color:#10231a
+}
+.fan-chip .timer-ring{
+  width:26px;
+  height:26px;
+  border-radius:50%;
+  flex-shrink:0;
+  background:radial-gradient(circle,#0a1f16 0 57%,transparent 58%),conic-gradient(var(--gold-2) 0 80%,rgba(214,178,106,.22) 80% 100%);
+  display:grid;
+  place-items:center;
+  font-size:10px;
+  font-weight:900;
+  color:var(--gold-2);
+}

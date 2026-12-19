@@ -1,0 +1,42 @@
+<!-- ===== 24 点页（原站独立可玩页版式） ===== -->
+<section class="board-view" id="view-p24" hidden aria-label="24 点页面">
+  <div class="bv-top">
+    <button class="bv-back" type="button" data-back>← 返回大厅</button>
+    <div>
+      <h2 class="bv-title">24 点</h2>
+      <div class="bv-sub">休闲小游戏 · 点一张牌 → 选运算符 → 再点一张牌，凑出 24</div>
+    </div>
+    <div class="bv-actions">
+      <button type="button" data-deco="已切换为联机对战模式（原型演示，未真的联网）">联机</button>
+      <button type="button" data-deco="已换一题（原型演示）">换一题</button>
+    </div>
+  </div>
+  <div class="bv-status"><span class="live"></span>
+    <span class="p24-stats" style="background:none;border:0;padding:0">
+      <span>连胜 <b>0</b></span><span>已解 <b>0</b></span><span>计时 <b>00:00</b></span>
+    </span>
+    <span style="margin-left:auto" class="chip-row" data-chipgroup>
+      <button type="button">简单</button><button type="button" class="on">普通</button>
+    </span>
+  </div>
+  <div class="p24-answer">参考答案：<b>(9 − 8 ÷ 8) × 3 = 24</b>（本题的一种解法）</div>
+  <div class="p24-cards" aria-label="当前四张牌">
+    <div class="pcard p24-card"><div class="rank">3</div><div class="suit">♠</div><div class="big">♠</div></div>
+    <div class="pcard p24-card red"><div class="rank">8</div><div class="suit">♥</div><div class="big">♥</div></div>
+    <div class="pcard p24-card"><div class="rank">8</div><div class="suit">♣</div><div class="big">♣</div></div>
+    <div class="pcard p24-card red"><div class="rank">9</div><div class="suit">♦</div><div class="big">♦</div></div>
+  </div>
+  <div class="p24-expr">点一张牌 → 选运算符 → 再点一张牌</div>
+  <div class="p24-ops" aria-label="运算符">
+    <button type="button" data-deco="运算符 ＋ 已选中（原型演示）">＋</button>
+    <button type="button" data-deco="运算符 － 已选中（原型演示）">－</button>
+    <button type="button" data-deco="运算符 × 已选中（原型演示）">×</button>
+    <button type="button" data-deco="运算符 ÷ 已选中（原型演示）">÷</button>
+  </div>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px">
+    <button class="btn btn-ghost" type="button" data-deco="已撤销一步（原型演示）">撤销</button>
+    <button class="btn btn-ghost" type="button" data-deco="已重来本题（原型演示）">重来</button>
+    <button class="btn btn-ghost" type="button" data-deco="参考答案：(9 − 8 ÷ 8) × 3 = 24 的一种解法（原型演示）">看答案</button>
+    <button class="btn btn-gold" type="button" data-deco="已换一题（原型演示）" style="border-radius:12px">换一题</button>
+  </div>
+</section>

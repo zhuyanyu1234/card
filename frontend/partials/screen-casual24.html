@@ -1,0 +1,33 @@
+    <!-- ==================== 休闲小游戏 · 24 点 ==================== -->
+    <section class="screen" id="screen-24">
+      <div class="casual-bar">
+        <button class="ghost" id="c24-back"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>大厅</button>
+        <span class="casual-bar__title">24 点</span>
+        <span class="spacer"></span>
+        <div class="diff" id="c24-diff">
+          <button data-max="10" class="active">简单</button>
+          <button data-max="13">普通</button>
+        </div>
+        <span class="pill" id="c24-streak">连胜 0</span>
+        <span class="pill" id="c24-solved">已解 0</span>
+        <span class="pill pill--timer" id="c24-timer">00:00</span>
+        <button class="ghost" id="c24-online" title="和好友联机抢答（2~4 人）">🌐 联机</button>
+        <button class="ghost" id="c24-new">换一题</button>
+      </div>
+      <div class="c24-wrap">
+        <div class="c24-tip" id="c24-tip">点一张牌 → 选运算符 → 再点一张牌</div>
+        <div class="c24-cards" id="c24-cards"></div>
+        <div class="c24-ops" id="c24-ops">
+          <button data-op="+">＋</button>
+          <button data-op="-">−</button>
+          <button data-op="*">×</button>
+          <button data-op="/">÷</button>
+        </div>
+        <div class="c24-actions">
+          <button class="ghost" id="c24-undo">撤销</button>
+          <button class="ghost" id="c24-reset">重来</button>
+          <button class="ghost" id="c24-answer">看答案</button>
+        </div>
+        <div class="c24-log" id="c24-log"></div>
+      </div>
+    </section>

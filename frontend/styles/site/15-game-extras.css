@@ -1,0 +1,145 @@
+.fan-chip .timer-ring{
+  background:radial-gradient(circle,#0a1f16 0 57%,transparent 58%),conic-gradient(var(--gold-2) 0 var(--ring,80%),rgba(214,178,106,.22) var(--ring,80%) 100%)
+}
+@keyframes chipSubIn{
+  0%{
+    opacity:0;
+    transform:translateY(3px)
+  }
+  to{
+    opacity:1;
+    transform:none
+  }
+}
+.chip-sub {
+  display:inline-block
+}
+.chip-sub--swap {
+  animation:chipSubIn .45s ease both
+}
+.bd-xq.is-back .bd-xq__disc{
+  fill:#2b3a22;
+  stroke:#6f5f33
+}
+.bd-xq.is-back .bd-xq__inner{
+  stroke:#eecf8a59
+}
+.bd-xq.is-back .bd-xq__txt{
+  fill:#eecf8abf;
+  font-size:22px
+}
+.bd-svg--banqi {
+  display:block;
+  width:100%;
+  height:auto;
+  max-width:min(660px,100%);
+  margin:0 auto
+}
+.bd-bq-board {
+  fill:#f4e4c2;
+  stroke:#8a6a3c;
+  stroke-width:2
+}
+.bd-bq-cell {
+  fill:#ffffff4d;
+  stroke:#b08a4a;
+  stroke-width:.8;
+  opacity:.6
+}
+.bd-bq-frame {
+  fill:none;
+  stroke:#8a6a3c;
+  stroke-width:2.4
+}
+.bd-bq-last {
+  fill:#e8762a2b
+}
+.bd-bq__disc {
+  fill:#fdf6e6;
+  stroke:#b08a4a;
+  stroke-width:2
+}
+.bd-bq__inner {
+  fill:none;
+  stroke:#cbb07c;
+  stroke-width:1
+}
+.bd-bq__txt {
+  font-size:26px;
+  font-weight:700
+}
+.bd-bq.is-red .bd-bq__txt{
+  fill:#c62828
+}
+.bd-bq.is-black .bd-bq__txt{
+  fill:#2f2a24
+}
+.bd-bq.is-sel .bd-bq__disc{
+  stroke:#e8762a;
+  stroke-width:3.4;
+  fill:#fff4e0
+}
+.bd-bq-selbg {
+  fill:#e8762a1a;
+  stroke:#e8762a73;
+  stroke-width:2
+}
+.bd-bq-tip {
+  fill:#e8762a80
+}
+.bd-bq-tip.is-ring {
+  fill:none;
+  stroke:#e8762a;
+  stroke-width:2.6;
+  opacity:.9
+}
+#screen-online {
+  background:var(--ink,#081410)!important
+}
+#screen-online .co-center{
+  background:transparent!important
+}
+#screen-online .co-card{
+  background:var(--panel-2,#123a2a)!important;
+  border:1px solid var(--line)!important;
+  border-radius:16px!important;
+  color:var(--text)!important;
+  box-shadow:0 18px 44px #00000073!important
+}
+#screen-online .co-card__title{
+  color:var(--gold-2)!important
+}
+#screen-online .co-card__sub{
+  color:var(--muted)!important
+}
+#screen-online .co-card__tip{
+  color:var(--muted-2,#9db4a8)!important
+}
+#screen-online .field label{
+  color:var(--muted)!important
+}
+#screen-online .field input,#screen-online .field .row input{
+  background:#07120d!important;
+  border:1px solid var(--line-strong)!important;
+  color:var(--text)!important;
+  border-radius:10px!important
+}
+#screen-online .field .row button{
+  background:transparent!important;
+  border:1px solid rgba(214,178,106,.45)!important;
+  color:var(--gold-2)!important;
+  border-radius:10px!important
+}
+#screen-online .primary{
+  background:var(--gold)!important;
+  color:#1a1405!important;
+  border:none!important;
+  font-weight:700!important;
+  border-radius:11px!important
+}
+#screen-online .ghost{
+  background:transparent!important;
+  color:var(--text)!important;
+  border:1px solid var(--line)!important;
+  border-radius:10px!important
+}

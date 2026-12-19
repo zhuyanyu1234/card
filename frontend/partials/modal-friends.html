@@ -1,0 +1,22 @@
+<!-- ===== 好友弹层：加好友 / 请求 / 房间邀请 / 一键进房 ===== -->
+<div class="overlay" id="friendsOverlay" role="dialog" aria-modal="true" aria-labelledby="friendsTitle">
+  <div class="modal friends-modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="friendsTitle">好友</h3>
+        <p>加好友 · 看在线 · 一键邀请进房</p>
+      </div>
+      <button class="modal-x" type="button" data-close="friendsOverlay" aria-label="关闭">✕</button>
+    </div>
+    <div class="friends-add">
+      <input id="friendAddInput" maxlength="16" placeholder="输入对方的用户名（2~16 位）" />
+      <button class="btn btn-gold btn-sm" id="friendAddBtn" type="button">加好友</button>
+    </div>
+    <div class="friends-scroll">
+      <div id="friendInvites"></div>
+      <div id="friendPending"></div>
+      <div id="friendList"></div>
+    </div>
+    <div style="padding:12px 26px 20px"><button class="btn btn-ghost" type="button" data-close="friendsOverlay" style="width:100%">关闭</button></div>
+  </div>
+</div>

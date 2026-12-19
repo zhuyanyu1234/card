@@ -1,0 +1,298 @@
+.co-flyseat {
+  display:inline-grid;
+  place-items:center;
+  min-width:20px;
+  height:20px;
+  padding:0 4px;
+  margin-right:6px;
+  border-radius:6px;
+  font-size:11px;
+  line-height:1;
+  font-weight:900;
+  color:#fff;
+  vertical-align:1px
+}
+.co-flyseat.is-r {
+  background:#d8382a
+}
+.co-flyseat.is-y {
+  background:#d9920a;
+  color:#2a1a00
+}
+.co-flyseat.is-b {
+  background:#2f66bd
+}
+.co-flyseat.is-g {
+  background:#2f9a52
+}
+.fly-svg {
+  display:block;
+  width:100%;
+  height:auto
+}
+@media(min-width:1040px),(min-aspect-ratio:6/5) {
+  .fly-svg{
+    width:100%;
+    height:100%
+  }
+}
+.fly-frame__shadow {
+  fill:#000
+}
+.fly-frame {
+  fill:url(#flyg-frame);
+  stroke:#07140c;
+  stroke-width:2
+}
+.fly-frame-key {
+  fill:none;
+  stroke:#eecf8a6b;
+  stroke-width:1.2
+}
+.fly-paper {
+  fill:url(#flyg-paper);
+  stroke:#5c421c99;
+  stroke-width:1.5
+}
+.fly-grid line{
+  stroke:#785c3221;
+  stroke-width:1
+}
+.fly-static,.fly-layer {
+  pointer-events:none
+}
+.fly-rose circle{
+  fill:none;
+  stroke:#785c324d;
+  stroke-width:1
+}
+.fly-rose .fly-rose__hub{
+  fill:#785c326b;
+  stroke:none
+}
+.fly-rose__star {
+  fill:#785c324d
+}
+.fly-elbow {
+  fill:#785c3238
+}
+.fly-cell>rect:first-child{
+  stroke:#38220e99;
+  stroke-width:1.6
+}
+.fly-cell.is-r>rect:first-child{
+  fill:url(#flyg-r)
+}
+.fly-cell.is-y>rect:first-child{
+  fill:url(#flyg-y)
+}
+.fly-cell.is-b>rect:first-child{
+  fill:url(#flyg-b)
+}
+.fly-cell.is-g>rect:first-child{
+  fill:url(#flyg-g)
+}
+.fly-cell__gloss {
+  fill:#ffffff3d
+}
+.fly-line-key {
+  stroke:#2816066b;
+  stroke-width:3;
+  stroke-linecap:round
+}
+.fly-line {
+  fill:none;
+  stroke:#fff6dc;
+  stroke-width:1.5;
+  stroke-dasharray:5 4;
+  stroke-linecap:round;
+  opacity:.92
+}
+.fly-arrow {
+  stroke:#fff6dc;
+  stroke-width:1;
+  stroke-linejoin:round
+}
+.fly-arrow.is-r {
+  fill:#d8382a
+}
+.fly-arrow.is-y {
+  fill:#d9920a
+}
+.fly-arrow.is-b {
+  fill:#2f66bd
+}
+.fly-arrow.is-g {
+  fill:#2f9a52
+}
+.fly-mark path{
+  fill:#fffcf4e0
+}
+.fly-threshold {
+  fill:#fffcf4c7
+}
+.fly-pin__blade {
+  stroke:#fff8e88c;
+  stroke-width:1.6;
+  stroke-linejoin:round
+}
+.fly-pin__blade.is-r {
+  fill:url(#flyg-r)
+}
+.fly-pin__blade.is-y {
+  fill:url(#flyg-y)
+}
+.fly-pin__blade.is-b {
+  fill:url(#flyg-b)
+}
+.fly-pin__blade.is-g {
+  fill:url(#flyg-g)
+}
+.fly-hub circle{
+  fill:#f6ead0;
+  stroke:#a9843f;
+  stroke-width:2
+}
+.fly-hub__star {
+  fill:#b08a44
+}
+.fly-hangar>rect:first-child{
+  stroke:#1e10049e;
+  stroke-width:2
+}
+.fly-hangar.is-r>rect:first-child{
+  fill:url(#flyg-r)
+}
+.fly-hangar.is-y>rect:first-child{
+  fill:url(#flyg-y)
+}
+.fly-hangar.is-b>rect:first-child{
+  fill:url(#flyg-b)
+}
+.fly-hangar.is-g>rect:first-child{
+  fill:url(#flyg-g)
+}
+.fly-hangar.is-idle>rect:first-child{
+  fill:#6d6557
+}
+.fly-hangar__key {
+  fill:none;
+  stroke:#fffaec4d;
+  stroke-width:1.2
+}
+.fly-hangar__inset {
+  fill:#140a0229;
+  stroke:#fffaec29;
+  stroke-width:1;
+  stroke-dasharray:5 4
+}
+.fly-hangar__pad {
+  fill:#fffaec1f;
+  stroke:#fffaec6b;
+  stroke-width:1.2;
+  stroke-dasharray:4 3
+}
+.fly-hangar__ghost path{
+  fill:#fffaec3d
+}
+.fly-hangar__tag rect{
+  fill:#160e04a8
+}
+.fly-hangar__tagtxt {
+  fill:#fff3d6;
+  font-family:inherit;
+  font-size:14px;
+  font-weight:800;
+  letter-spacing:1px
+}
+.fly-hangar__tag.is-idle rect{
+  fill:#160e0466
+}
+.fly-hangar__tag.is-idle .fly-hangar__tagtxt{
+  fill:#fff3d6a8
+}
+.fly-plane {
+  transform-box:view-box;
+  transform-origin:0 0;
+  pointer-events:none
+}
+.fly-plane__halo {
+  fill:#fffaec4d;
+  stroke:#fffaec66;
+  stroke-width:1
+}
+.fly-plane__halo2 {
+  fill:#ffe3a033;
+  stroke:#ffe3a0;
+  stroke-width:2.6;
+  opacity:0
+}
+.fly-plane.is-movable .fly-plane__halo2{
+  opacity:1
+}
+.fly-plane.is-movable .fly-hit{
+  pointer-events:all;
+  cursor:pointer
+}
+.fly-plane__shadow {
+  fill:#28140866
+}
+.fly-plane__body {
+  stroke:#fffaf0;
+  stroke-width:1.7;
+  stroke-linejoin:round
+}
+.fly-plane.is-r .fly-plane__body{
+  fill:url(#flyg-r)
+}
+.fly-plane.is-y .fly-plane__body{
+  fill:url(#flyg-y)
+}
+.fly-plane.is-b .fly-plane__body{
+  fill:url(#flyg-b)
+}
+.fly-plane.is-g .fly-plane__body{
+  fill:url(#flyg-g)
+}
+.fly-plane__cockpit {
+  fill:#ffffffc7;
+  stroke:#0003;
+  stroke-width:.6
+}
+.fly-plane__stripe {
+  fill:none;
+  stroke:#fff9;
+  stroke-width:1.1;
+  stroke-linecap:round
+}
+.fly-hit {
+  fill:transparent;
+  pointer-events:none
+}
+.fly-badge circle{
+  fill:#1a1405;
+  stroke:#ffe3a0;
+  stroke-width:1.2
+}
+.fly-badge__txt {
+  fill:#ffe9b8;
+  font-family:inherit;
+  font-size:13px;
+  font-weight:900
+}
+.fly-burst {
+  fill:none;
+  stroke:#fffbe8;
+  stroke-width:3.4
+}
+@media(prefers-reduced-motion:reduce) {
+  .flyx__dice.is-myroll,.flyx__dice.is-rolling{
+    animation:none
+  }
+  .flyx__dice.is-myroll .fly-dice__ring{
+    stroke-dasharray:6 5
+  }
+  .flyx__player{
+    transition:none
+  }
+}

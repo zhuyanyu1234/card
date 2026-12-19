@@ -1,0 +1,349 @@
+.bd-svg--jstd {
+  --jx-frame-a:#3d2d1e;
+  --jx-frame-b:#1a120b;
+  --jx-frame-line:rgba(214,178,106,.55);
+  --jx-field-a:#4d4431;
+  --jx-field-b:#2d271b;
+  --jx-contour:rgba(238,207,138,.1);
+  --jx-road:rgba(246,239,224,.2);
+  --jx-rail-bed:#100c07;
+  --jx-rail-tie:#8d6836;
+  --jx-rail:#e6c98a;
+  --jx-slot:rgba(255,244,220,.06);
+  --jx-slot-line:rgba(0,0,0,.42);
+  --jx-camp:#5b4c30;
+  --jx-camp-line:#e3c27f;
+  --jx-camp-txt:#f5e2b2;
+  --jx-hq:rgba(198,47,59,.24);
+  --jx-hq-line:#e85d68;
+  --jx-hq-txt:#f6c2c7;
+  --jx-front-line:rgba(232,93,104,.5);
+  --jx-front-txt:rgba(246,194,199,.8);
+  display:block;
+  border-radius:15px;
+  box-shadow:0 18px 44px #00000080
+}
+.bd-svg--jstd.t-classic {
+  --jx-frame-a:#3f8457;
+  --jx-frame-b:#1f5535;
+  --jx-frame-line:rgba(255,244,214,.5);
+  --jx-field-a:#f1e3bf;
+  --jx-field-b:#dcc898;
+  --jx-contour:rgba(120,90,40,.1);
+  --jx-road:rgba(96,72,36,.5);
+  --jx-rail-bed:#2a2116;
+  --jx-rail-tie:#f3e6c4;
+  --jx-rail:#4a3a26;
+  --jx-slot:rgba(255,250,236,.5);
+  --jx-slot-line:rgba(96,72,36,.45);
+  --jx-camp:#fbf3dc;
+  --jx-camp-line:#b5432f;
+  --jx-camp-txt:#a33a27;
+  --jx-hq:rgba(181,67,47,.12);
+  --jx-hq-line:#b5432f;
+  --jx-hq-txt:#a33a27;
+  --jx-front-line:rgba(181,67,47,.55);
+  --jx-front-txt:rgba(140,50,36,.85)
+}
+.bd-svg--jstd.t-dark {
+  --jx-frame-a:#232d3d;
+  --jx-frame-b:#0c111b;
+  --jx-frame-line:rgba(150,180,220,.45);
+  --jx-field-a:#2a3547;
+  --jx-field-b:#18202e;
+  --jx-contour:rgba(170,200,240,.08);
+  --jx-road:rgba(200,218,240,.2);
+  --jx-rail-bed:#070a10;
+  --jx-rail-tie:#6f7f98;
+  --jx-rail:#c3d4ec;
+  --jx-slot:rgba(200,220,250,.07);
+  --jx-slot-line:rgba(0,0,0,.5);
+  --jx-camp:#34425a;
+  --jx-camp-line:#a9c2e8;
+  --jx-camp-txt:#dbe8fa;
+  --jx-hq:rgba(232,93,104,.2);
+  --jx-hq-line:#e85d68;
+  --jx-hq-txt:#f6c2c7;
+  --jx-front-line:rgba(232,93,104,.5);
+  --jx-front-txt:rgba(246,194,199,.8)
+}
+.jxg-frame-a {
+  stop-color:var(--jx-frame-a)
+}
+.jxg-frame-b {
+  stop-color:var(--jx-frame-b)
+}
+.jxg-field-a {
+  stop-color:var(--jx-field-a)
+}
+.jxg-field-b {
+  stop-color:var(--jx-field-b)
+}
+.jx-frame {
+  fill:url(#jxg-frame);
+  stroke:var(--jx-frame-line);
+  stroke-width:1.5
+}
+.jx-frame-key {
+  fill:none;
+  stroke:#eecf8a3d;
+  stroke-width:1
+}
+.jx-field {
+  fill:url(#jxg-field);
+  stroke:#00000073;
+  stroke-width:1.5
+}
+.jx-contour {
+  fill:none;
+  stroke:var(--jx-contour);
+  stroke-width:1
+}
+.jx-frontline {
+  stroke:var(--jx-front-line);
+  stroke-width:1.3;
+  stroke-dasharray:7 5
+}
+.jx-front-tag {
+  fill:#00000080
+}
+.jx-front-txt {
+  fill:var(--jx-front-txt);
+  font-size:9.5px;
+  font-weight:800;
+  font-family:inherit;
+  letter-spacing:3px
+}
+.jx-road {
+  stroke:var(--jx-road);
+  stroke-width:1.3;
+  stroke-linecap:round
+}
+.jx-rail-bed {
+  stroke:var(--jx-rail-bed);
+  stroke-width:10
+}
+.jx-rail-tie {
+  stroke:var(--jx-rail-tie);
+  stroke-width:9;
+  stroke-dasharray:2.8 4.2
+}
+.jx-rail {
+  stroke:var(--jx-rail);
+  stroke-width:1.7;
+  stroke-linecap:round
+}
+.jx-slot {
+  fill:var(--jx-slot);
+  stroke:var(--jx-slot-line);
+  stroke-width:1.2
+}
+.jx-camp {
+  fill:var(--jx-camp);
+  stroke:var(--jx-camp-line);
+  stroke-width:1.8
+}
+.jx-camp-key {
+  fill:none;
+  stroke:var(--jx-camp-line);
+  stroke-width:.8;
+  opacity:.45;
+  stroke-dasharray:2 2
+}
+.jx-camp-txt {
+  fill:var(--jx-camp-txt);
+  font-size:11.5px;
+  font-weight:800;
+  font-family:inherit;
+  letter-spacing:.5px
+}
+.jx-hq {
+  fill:var(--jx-hq);
+  stroke:var(--jx-hq-line);
+  stroke-width:1.8
+}
+.jx-hq-txt {
+  fill:var(--jx-hq-txt);
+  font-size:10px;
+  font-weight:900;
+  font-family:inherit;
+  letter-spacing:2px
+}
+.jx-static,.jx-layer {
+  pointer-events:none
+}
+.jx-hot {
+  fill:transparent;
+  pointer-events:all;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent
+}
+.jxg-red-a {
+  stop-color:#f3705f
+}
+.jxg-red-b {
+  stop-color:#b3271d
+}
+.jxg-blue-a {
+  stop-color:#6687cf
+}
+.jxg-blue-b {
+  stop-color:#2b4079
+}
+.jxg-redback-a {
+  stop-color:#82221b
+}
+.jxg-redback-b {
+  stop-color:#44110d
+}
+.jxg-blueback-a {
+  stop-color:#2f3d6b
+}
+.jxg-blueback-b {
+  stop-color:#121a33
+}
+.jx-tok__shadow {
+  fill:#0000006b
+}
+.jx-halo {
+  fill:#eecf8a38
+}
+.jx-tok__body {
+  stroke-width:2
+}
+.jx-tok.is-red .jx-tok__body{
+  fill:url(#jxg-red);
+  stroke:#7d130e
+}
+.jx-tok.is-blue .jx-tok__body{
+  fill:url(#jxg-blue);
+  stroke:#121d3f
+}
+.jx-tok.is-red.is-hidden .jx-tok__body{
+  fill:url(#jxg-redback);
+  stroke:#260705
+}
+.jx-tok.is-blue.is-hidden .jx-tok__body{
+  fill:url(#jxg-blueback);
+  stroke:#060914
+}
+.jx-tok__key {
+  fill:none;
+  stroke:#ffecd26b;
+  stroke-width:1
+}
+.jx-tok.is-hidden .jx-tok__key{
+  stroke:#ffecd229
+}
+.jx-tok__gloss {
+  fill:#ffffff38
+}
+.jx-tok.is-hidden .jx-tok__gloss{
+  fill:#ffffff12
+}
+.jx-tok__txt {
+  fill:#fff6e8;
+  font-family:inherit;
+  font-size:21px;
+  font-weight:900;
+  letter-spacing:1px;
+  paint-order:stroke;
+  stroke:#00000038;
+  stroke-width:2.5px
+}
+.jx-tok__star {
+  fill:#ffecd266
+}
+.jx-tok.is-hide {
+  opacity:0
+}
+.jx-tok.is-last .jx-tok__body{
+  stroke:var(--gold-2);
+  stroke-width:2.6
+}
+.jx-tok.is-sel .jx-tok__body{
+  stroke:var(--gold-2);
+  stroke-width:3
+}
+.jx-tok.is-hit .jx-tok__body{
+  stroke:#fff;
+  stroke-width:3
+}
+.jx-tok.is-ghost {
+  pointer-events:none
+}
+.jx-last {
+  fill:#eecf8a38
+}
+.jx-from {
+  fill:none;
+  stroke:#eecf8a99;
+  stroke-width:1.4;
+  stroke-dasharray:4 3
+}
+.jx-any {
+  fill:#ffffff0d;
+  stroke:#eecf8a4d;
+  stroke-width:1.2;
+  stroke-dasharray:3 3
+}
+.jx-ok {
+  fill:#78d69652;
+  stroke:#a5f0be;
+  stroke-width:2
+}
+.jx-dot {
+  fill:var(--gold-2);
+  stroke:#00000080;
+  stroke-width:1.2
+}
+.jx-aim {
+  fill:#ff808a24;
+  stroke:#ff9aa2;
+  stroke-width:2.2;
+  stroke-dasharray:8 5
+}
+.jx-sel {
+  fill:none;
+  stroke:var(--gold-2);
+  stroke-width:2.8;
+  stroke-linecap:round;
+  stroke-linejoin:round
+}
+.jx-ring {
+  fill:none;
+  stroke:#ffe3a0;
+  stroke-width:3
+}
+.jx-ring.is-flag {
+  stroke:#ffd35c;
+  stroke-width:4
+}
+.jx-spark {
+  stroke:#ffd98a;
+  stroke-width:2.4;
+  stroke-linecap:round
+}
+.jx-float {
+  font-family:inherit;
+  font-size:14px;
+  font-weight:900;
+  letter-spacing:1px;
+  text-anchor:middle;
+  paint-order:stroke;
+  stroke:#000000a6;
+  stroke-width:3px
+}
+.jx-float.is-ok {
+  fill:#a5f0c0
+}
+.jx-float.is-bad {
+  fill:#ffb3ba
+}
+.jx-float.is-mutual {
+  fill:#ffe3a0
+}
+.jx-float.is-flag {
+  fill:#ffd35c;
+  font-size:17px
+}

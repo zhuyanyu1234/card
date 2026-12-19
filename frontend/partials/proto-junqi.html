@@ -1,0 +1,65 @@
+<!-- ===== 军棋对局页原型 ===== -->
+<section class="board-view" id="view-junqi" hidden aria-label="军棋对局页原型">
+  <div class="bv-top">
+    <button class="bv-back" type="button" data-back>← 返回大厅</button>
+    <div>
+      <h2 class="bv-title">军棋 · 陆战棋</h2>
+      <div class="bv-sub">自建房 军棋桌 · 房间码 472 913 · 明棋规则 · 第 12 手</div>
+    </div>
+    <div class="bv-actions">
+      <button type="button" id="jqShuffleBtn">重新布阵</button>
+      <button type="button" data-bv-toast="已向对手发送求和请求（原型演示）">求和</button>
+      <button type="button" class="danger" data-bv-toast="原型演示：认输会判负并结算，本次未真的结束对局">认输</button>
+    </div>
+  </div>
+
+  <div class="bv-status"><span class="live"></span><span>轮到 <b>你（红方）</b> 行棋 · 点一枚自己的棋子选中，再点发亮的行营或空格落子。碰到对方扣着的棋子会先比大小。</span></div>
+
+  <div class="bv-layout">
+    <aside class="bv-side">
+      <div class="bv-panel">
+        <h4>对局玩家</h4>
+        <div class="bv-player">
+          <span class="av" style="background:#a8c8e8">蓝</span>
+          <span><span class="nm">蓝方</span><div class="dt">剩余棋子 21 · 已吃 4 子</div></span>
+          <span class="tm">—</span>
+        </div>
+        <div class="bv-player turn">
+          <span class="av" style="background:#eecf8a">你</span>
+          <span><span class="nm">你 · 红方</span><div class="dt">剩余棋子 22 · 已吃 3 子</div></span>
+          <span class="tm" id="jqTimer">30</span>
+        </div>
+        <p style="margin:12px 0 0;font-size:12px;color:var(--muted);line-height:1.6">回合限时 30 秒，超时系统会随机走一枚可动的棋子。</p>
+      </div>
+      <div class="bv-panel">
+        <h4>选中棋子</h4>
+        <p class="bv-info" id="jqInfo">还没有选中棋子。红方是你的棋子，竖排文字是大小；蓝方棋子全部扣着，碰上去才知道是什么。</p>
+      </div>
+      <div class="bv-panel">
+        <h4>对局记录</h4>
+        <ul class="bv-log" id="jqLog">
+          <li><b>第 11 手</b> · 蓝方 工兵 吃掉你的 排长</li>
+          <li><b>第 10 手</b> · 你的 师长 沿铁路进到中线</li>
+          <li><b>第 9 手</b> · 蓝方一枚棋子撞上地雷，双方同归于尽？不——地雷还在</li>
+        </ul>
+      </div>
+      <div class="bv-panel">
+        <h4>快捷语</h4>
+        <div class="bv-chat">
+          <button type="button" data-bv-toast="已发送：这步我想想">这步我想想</button>
+          <button type="button" data-bv-toast="已发送：好棋！">好棋！</button>
+          <button type="button" data-bv-toast="已发送：你的司令在哪儿呢">你的司令在哪儿呢</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="bv-board-order">
+      <div class="jq-board-wrap">
+        <div class="jq-board">
+          <div class="jq-grid" id="jqGrid" role="grid" aria-label="军棋棋盘，上方为蓝方，下方为红方（你）"></div>
+        </div>
+        <div class="jq-legend"><span><b>铁路</b> 粗边格可长驱直入（工兵可拐弯）</span><span><b>行营</b> 圆圈内棋子不可被吃</span><span><b>大小</b> 司令＞军长＞…＞工兵，工兵专挖地雷</span></div>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,28 @@
+<!-- ===== 通用游戏入口页（原站其余游戏共用模板） ===== -->
+<section class="board-view" id="view-entry" hidden aria-label="游戏入口页">
+  <div class="bv-top">
+    <button class="bv-back" type="button" data-back>← 返回大厅</button>
+    <div>
+      <h2 class="bv-title" id="entryTitle">游戏</h2>
+      <div class="bv-sub">联机对战 · 和好友输同房间号即可同桌</div>
+    </div>
+  </div>
+  <div class="entry-card">
+    <h3 id="entryCardTitle">进入房间</h3>
+    <p class="sub">填昵称和房间号就能进房；不知道房间号就点「随机」生成一个，再把号码发给好友。</p>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="field">
+        <label for="entryNick">昵称</label>
+        <input class="f-input" id="entryNick" maxlength="12" placeholder="进房显示的名字">
+      </div>
+      <div class="field">
+        <label for="entryCode">房间号</label>
+        <div class="f-rowflex">
+          <input class="f-input" id="entryCode" inputmode="numeric" maxlength="10" placeholder="相同房间号进同一房间">
+          <button class="btn btn-ghost btn-sm" type="button" id="entryRandomBtn">随机</button>
+        </div>
+      </div>
+      <button class="btn btn-gold" type="button" id="entryGoBtn" style="padding:13px;border-radius:12px;font-size:15px">进入房间</button>
+    </div>
+  </div>
+</section>

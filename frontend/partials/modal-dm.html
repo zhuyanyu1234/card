@@ -1,0 +1,17 @@
+<!-- ===== 好友私聊：气泡列表 + 输入（点好友行的 💬 打开） ===== -->
+<div class="overlay" id="dmOverlay" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
+  <div class="modal dm-modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="dmTitle">聊天</h3>
+        <p id="dmSub">好友私聊 · 消息保留最近 120 条</p>
+      </div>
+      <button class="modal-x" type="button" id="dmClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="dm-log" id="dmLog"></div>
+    <form class="dm-send" id="dmForm" autocomplete="off">
+      <input id="dmInput" maxlength="500" placeholder="说点什么…（回车发送）" />
+      <button class="btn btn-gold btn-sm" type="submit" id="dmSendBtn">发送</button>
+    </form>
+  </div>
+</div>

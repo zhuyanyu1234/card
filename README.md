@@ -8,8 +8,9 @@
 
 ```bash
 npm install
-npm run dev          # http://127.0.0.1:8899，仅使用本地状态
+npm run dev          # http://127.0.0.1:8899，仅使用本地状态（predev 会先构建前端）
 npm test             # 牌型 / 玩法规则 / DO 快照恢复单元测试
+npm run build        # 仅构建前端：frontend/ → public/（app.js / style.css / index.html）
 ```
 
 `wrangler.jsonc` 里的 D1 绑定 `DB` 指向数据库 `card`（`database_id = 1a51a681-b5a2-4970-a202-c16fdedda2db`），
@@ -30,7 +31,7 @@ node scripts/smoke-social.mjs        # 好友 / 私聊 / 房间邀请
 ```bash
 npx wrangler login
 npm run db:migrate:remote   # 对线上 D1 应用 migrations/0001_init.sql
-npm run deploy              # 发布 Worker 与 public/ 下的全部静态资源
+npm run deploy              # predeploy 自动构建前端，再发布 Worker 与 public/ 下的全部静态资源
 ```
 
 `wrangler.jsonc` 已配置：
@@ -45,6 +46,12 @@ npm run deploy              # 发布 Worker 与 public/ 下的全部静态资源
 
 ### 前端与账号
 
+- **前端源码（frontend/）**：把原先压缩的 `public/app.js`、`public/style.css` 与 `index.html` 内联样式还原为多文件源码：
+  - `frontend/src/**`：58 个 ES 模块（core / games / ui / app / legacy），顶层函数与变量已还原为语义化命名并附中文文件头注释，构建时由 esbuild 打包压缩回 `public/app.js`（IIFE）。
+  - `frontend/styles/site/01~24-*.css`：站点样式按原层叠顺序编号拆分，拼接压缩为 `public/style.css`；`frontend/styles/theme/01~11-*.css` 为首页内联主题，拼成 `index.html` 的 `<style>`。
+  - `frontend/index.html` + `frontend/partials/*.html`：页面模板与 21 个 HTML 分片（原型页、弹窗、各 screen、结算浮层），构建时展开并注入内联主题。
+  - 构建脚本 `scripts/build-frontend.mjs`：`npm run dev` / `npm run deploy` 前自动执行；日常改前端只需改 `frontend/`，勿直接改 `public/` 下三个产物。
+  - 还原过程保持逻辑零改动：所有顶层短名（如 `En`/`ji`/`Vt`）已语义化，函数内部局部短名保留原压缩形态；并已通过旧/新产物同脚本交互对比与整页截图校验。
 - **前端复刻**：`public/index.html`、`style.css`、`app.js` 及 `/vendor/*` 引擎资源沿用原站，移除了 Cloudflare 注入脚本、
   外部字体、ACE 触发入口、任务 / 成就 / 限时活动 / 观战相关的 DOM 与逻辑，并清理了已废弃的 CAPTCHA 验证码区域与重试、
   AI 托管按钮与协议分支、农场（`pve`）遗留 UI 分支；保留现有页面与视觉风格。
@@ -100,7 +107,15 @@ WebSocket `bot-move` 提交，由服务端做轮次与合法性权威校验。
 ## 目录
 
 ```
-public/                      前端镜像（index.html / style.css / app.js / local-fonts.css / *-worker.js / vendor/*）
+frontend/                    前端源码（唯一改动入口）
+  index.html                 页面模板（内联主题占位 + partials 引用）
+  partials/*.html            页面分片（原型页 / 弹窗 / 大厅 / 牌桌 / 休闲 / 结算）
+  styles/site/*.css          站点样式源（编号即层叠顺序，构建为 public/style.css）
+  styles/theme/*.css         首页内联主题源（构建进 public/index.html 的 <style>）
+  src/main.js                入口（按依赖顺序导入全部模块）
+  src/core|games|ui|legacy|app/*.js  58 个语义化 ES 模块
+public/                      静态产物与资源（app.js / style.css / index.html 由构建生成；favicon / local-fonts.css / *-worker.js / vendor/* 为静态资源）
+scripts/build-frontend.mjs   frontend/ → public/ 构建脚本（esbuild）
 migrations/0001_init.sql     D1 表结构
 src/index.js                 Worker 入口：路由、静态资源、WebSocket 分发
 src/api.js                   账号 / 豆 / 排行榜 / 匹配 / 好友 / 历史等 REST API

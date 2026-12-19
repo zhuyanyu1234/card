@@ -1,0 +1,567 @@
+/* ---------- 移动端适配 v5:小屏重排 / 触控目标 / 防溢出 / 防 iOS 缩放 ---------- */
+html,body {
+  overflow-x:clip
+}
+body {
+  -webkit-tap-highlight-color:transparent
+}
+button,a,summary {
+  touch-action:manipulation
+}
+img,svg {
+  max-width:100%
+}
+@media (max-width:760px) {
+  /* 顶栏改两行:第一行品牌 + 登录,第二行操作按钮整行换行排,不再横向挤出 */
+  .topbar-inner{
+    height:auto;
+    min-height:56px;
+    flex-wrap:wrap;
+    padding:10px 14px;
+    row-gap:9px
+  }
+  .top-actions{
+    margin-left:0;
+    width:100%;
+    flex-wrap:wrap;
+    gap:8px
+  }
+  .top-actions .btn{
+    flex:1 1 auto;
+    min-height:42px
+  }
+  .top-actions .beans-chip,.top-actions .user-chip{
+    flex:0 1 auto;
+    min-height:42px
+  }
+  #lobby,#rooms,#games,#rank,#boards,#hallSec,#catTabsWrap{
+    scroll-margin-top:128px
+  }
+  /* 触控目标统一放大到 42px 以上,输入框 16px 防 iOS 聚焦自动缩放 */
+  .btn,.chip-row button,.cat-tabs a,.cat-tabs button,.bv-chat button,.bv-actions button,.p24-ops button{
+    min-height:44px
+  }
+  .field input,.f-input{
+    font-size:16px
+  }
+  .chip-row button{
+    padding:9px 15px
+  }
+  /* 首屏:内边距收紧,主按钮整行,牌扇按屏宽缩放不溢出 */
+  .hero-inner{
+    padding:34px 14px 0
+  }
+  h1.hero-title{
+    font-size:clamp(32px,9.6vw,40px);
+    margin:16px 0 12px
+  }
+  .hero-lead{
+    font-size:15px
+  }
+  .hero-feats{
+    margin-bottom:14px
+  }
+  .mode-cards{
+    max-width:none
+  }
+  .fan-wrap{
+    overflow:visible
+  }
+  .fan-chip.tl{
+    left:0;
+    max-width:62vw;
+    font-size:11.5px;
+    padding:8px 10px
+  }
+  .stats{
+    margin-top:20px
+  }
+  .stat{
+    padding:15px 14px 16px
+  }
+  .stat .num{
+    font-size:23px
+  }
+  /* 章节与卡片:标题行换行、链接不再和标题抢一行 */
+  .sec-head{
+    margin-bottom:18px
+  }
+  .sec-head h2{
+    font-size:23px
+  }
+  .sec-link{
+    padding-left:16px
+  }
+  section.block{
+    padding-top:36px
+  }
+  .room{
+    padding:18px 16px 16px
+  }
+  .room-foot{
+    flex-wrap:wrap
+  }
+  .room-enter{
+    flex:1;
+    text-align:center;
+    min-height:44px
+  }
+  .panel{
+    padding:18px 16px
+  }
+  /* 棋盘专区卡:图在上文在下,底部按钮整行 */
+  .show-visual{
+    height:150px
+  }
+  .show-body{
+    padding:18px
+  }
+  .show-foot{
+    flex-wrap:wrap
+  }
+  .show-foot .btn{
+    flex:1;
+    text-align:center;
+    min-height:44px
+  }
+  /* 更多游戏:图标略缩,人数信息靠右不挤压标题 */
+  .game{
+    padding:14px;
+    gap:11px
+  }
+  .game-tile{
+    width:46px;
+    height:46px;
+    font-size:20px
+  }
+  .game h3{
+    font-size:15px
+  }
+  .game .g-meta .n{
+    font-size:12.5px
+  }
+  /* 分类页签:两列均分,点起来不误触 */
+  .cat-tabs{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px
+  }
+  .cat-tabs a,.cat-tabs button{
+    justify-content:center;
+    text-align:center
+  }
+  .cat-tabs a:first-child{
+    grid-column:1 / -1
+  }
+  /* 签到条:按钮整行 */
+  .checkin .btn{
+    margin-left:0;
+    flex:1;
+    text-align:center
+  }
+  /* 自建房大厅:表单内边距收紧,输入 + 按钮行改上下排,按钮整行 */
+  .hall{
+    padding:18px 16px
+  }
+  .join-panel{
+    padding:14px
+  }
+  .f-rowflex{
+    flex-direction:column
+  }
+  .f-rowflex .btn{
+    width:100%;
+    min-height:44px
+  }
+  .hall-actions .btn{
+    flex:1;
+    text-align:center;
+    justify-content:center
+  }
+  /* 对局页:顶栏操作整行均分,状态条换行,骰子区不挤压 */
+  .board-view{
+    padding:14px 12px 40px
+  }
+  .bv-top{
+    gap:10px
+  }
+  .bv-title{
+    font-size:21px
+  }
+  .bv-actions{
+    width:100%;
+    margin-left:0
+  }
+  .bv-actions button{
+    flex:1 1 auto;
+    min-height:42px
+  }
+  .bv-back{
+    min-height:42px
+  }
+  .bv-status{
+    font-size:12.5px;
+    padding:10px 12px
+  }
+  .bv-panel{
+    padding:14px
+  }
+  .fx-dicebox{
+    gap:12px
+  }
+  .fx-diceface{
+    width:62px;
+    height:62px;
+    font-size:46px;
+    border-radius:13px
+  }
+  .jq-board{
+    padding:8px
+  }
+  .jq-board-wrap,.fx-board-wrap{
+    padding:10px
+  }
+  .jq-legend{
+    font-size:11px;
+    gap:5px 10px
+  }
+  /* 24 点:四张牌与难度切换在小屏不溢出 */
+  #view-p24 .bv-status .chip-row{
+    margin-left:0;
+    width:100%
+  }
+  #view-p24 .bv-status .chip-row button{
+    flex:1
+  }
+  .p24-stats{
+    flex-wrap:wrap
+  }
+  .p24-cards{
+    gap:8px;
+    flex-wrap:nowrap
+  }
+  .p24-card{
+    width:70px;
+    height:100px;
+    padding:7px 9px
+  }
+  .p24-card .rank{
+    font-size:19px
+  }
+  .p24-card .suit{
+    font-size:15px
+  }
+  .p24-card .big{
+    font-size:36px
+  }
+  .p24-expr{
+    font-size:14.5px;
+    letter-spacing:.06em;
+    padding:12px
+  }
+  /* 入口页卡片收紧 */
+  .entry-card{
+    padding:20px 16px;
+    margin-top:18px
+  }
+  /* 弹窗:贴合小屏与安全区,内部左右留白从 26 收至 18 */
+  .overlay{
+    padding:12px;
+    padding-bottom:calc(12px + env(safe-area-inset-bottom))
+  }
+  .modal{
+    max-width:calc(100vw - 24px);
+    max-height:92dvh;
+    border-radius:16px
+  }
+  .modal-head{
+    padding:20px 18px 0
+  }
+  .tabs{
+    margin:14px 18px 0
+  }
+  .form{
+    padding:16px 18px calc(20px + env(safe-area-inset-bottom))
+  }
+  .form .btn{
+    min-height:48px
+  }
+  .match-modal{
+    padding:24px 18px calc(22px + env(safe-area-inset-bottom))
+  }
+  .match-actions{
+    flex-direction:column
+  }
+  .match-actions .btn{
+    width:100%;
+    min-height:46px
+  }
+  /* 排行榜弹窗:五列在窄屏靠小字号 + 紧凑内边距完整放下,不横滚 */
+  .rank-modal{
+    max-width:calc(100vw - 24px)
+  }
+  .rank-scroll{
+    padding:0 2px 4px
+  }
+  .rank-table{
+    font-size:12.5px
+  }
+  .rank-table th{
+    padding:8px 6px;
+    font-size:11px
+  }
+  .rank-table td{
+    padding:8px 6px
+  }
+  .rank-table td:nth-child(2) {
+    overflow-wrap:anywhere
+  }
+  #rankOverlay .modal > div:last-child{
+    padding:12px 18px calc(16px + env(safe-area-inset-bottom)) !important
+  }
+  /* 底部提示条避开手势区 */
+  .toasts{
+    width:min(94vw,440px)
+  }
+  .toast{
+    font-size:13.5px;
+    padding:11px 14px
+  }
+  /* 页脚竖排居中 */
+  .foot-inner{
+    flex-direction:column;
+    align-items:flex-start;
+    gap:10px;
+    padding:24px 14px calc(30px + env(safe-area-inset-bottom))
+  }
+}
+@media (max-width:520px) {
+  .rooms{
+    grid-template-columns:1fr
+  }
+  .games{
+    grid-template-columns:1fr
+  }
+  .fan{
+    transform:scale(.8)
+  }
+  .fan-table{
+    width:min(320px,94vw);
+    height:min(320px,94vw)
+  }
+  .fan-chip.tl{
+    top:0
+  }
+}
+@media (max-width:380px) {
+  .brand-name{
+    font-size:15px
+  }
+  .top-actions .btn-sm{
+    padding:7px 9px;
+    font-size:12px
+  }
+  .stat .num{
+    font-size:20px
+  }
+  .fan{
+    transform:scale(.72)
+  }
+  .fan-wrap{
+    min-height:238px
+  }
+  .p24-card{
+    width:62px;
+    height:90px
+  }
+  .p24-card .big{
+    font-size:30px
+  }
+  .room-meta .v{
+    font-size:14px
+  }
+  .m-av{
+    width:54px;
+    height:54px;
+    font-size:17px
+  }
+}
+/* ---------- 移动端修复 v6:控件被卡片裁切 / 描述被挤窄 ---------- */
+@media (max-width:760px) {
+  /* 兜底:表单控件一律不得宽于所在容器,杜绝在 overflow:hidden 的卡片里被直接剪掉 */
+  input,textarea,select{
+    max-width:100%
+  }
+}
+@media (max-width:520px) {
+  /* 游戏卡:人数信息不再和标题/描述抢同一行 — 描述整行展开,人数挪到描述下方单独一行 */
+  .game{
+    flex-wrap:wrap;
+    row-gap:8px
+  }
+  .game .g-meta{
+    flex-basis:100%;
+    margin-left:57px;
+    text-align:left;
+    display:flex;
+    align-items:baseline;
+    gap:6px
+  }
+  .game .g-meta .t{
+    margin-top:0
+  }
+}
+/* ---------- 移动端重排 v7:修棋盘列撑爆 / 游戏卡溢出 + 对局页与顶栏按手机重排 ---------- */
+/* 裁切根源一:单列轨道写成 1fr 时最小宽按内容算,飞行棋 15×15 棋盘的最小内容宽约 392px,
+会把整列撑出屏幕(360px 手机右侧切掉 44px、390px 切掉 14px),棋盘和信息面板一起被剪。
+轨道改 minmax(0,1fr) 并给轨道子项 min-width:0,列宽永远等于屏幕宽。 */
+@media (max-width:1080px) {
+  main.wrap{
+    grid-template-columns:minmax(0,1fr)
+  }
+  #catTabsWrap{
+    min-width:0
+  }
+}
+@media (max-width:1020px) {
+  .bv-layout{
+    grid-template-columns:minmax(0,1fr)
+  }
+  .bv-side,.bv-board-order{
+    min-width:0
+  }
+}
+/* 场次 / 游戏的两列只在 521–1020px 生效;≤520 必须单列整行(此段在旧单列规则之后,需显式守住) */
+@media (min-width:521px) and (max-width:1020px) {
+  .rooms{
+    grid-template-columns:repeat(2,minmax(0,1fr))
+  }
+  .games{
+    grid-template-columns:repeat(2,minmax(0,1fr))
+  }
+}
+@media (max-width:520px) {
+  .rooms,.games{
+    grid-template-columns:minmax(0,1fr)
+  }
+}
+.fx-board {
+  width:100%
+}
+.fx-grid,.fx-cell,.jq-grid,.jq-cell {
+  min-width:0
+}
+.panel,.bv-panel {
+  min-width:0
+}
+@media (max-width:760px) {
+  /* 裁切根源二:游戏卡人数行 flex-basis:100% 又叠 margin-left,盒子必然超出卡片被 overflow:hidden 剪掉。
+  改成与图标对齐的定宽行:宽 = 整行减图标占位(57px),左距正好补回,盒子严丝合缝落在卡片内。 */
+  .game{
+    flex-wrap:wrap;
+    row-gap:8px
+  }
+  .game .g-meta{
+    flex:0 0 auto;
+    width:calc(100% - 57px);
+    margin-left:57px;
+    text-align:left;
+    display:flex;
+    align-items:baseline;
+    gap:6px
+  }
+  .game .g-meta .t{
+    margin-top:0
+  }
+  /* 顶栏瘦身:两行保留,但内边距和按钮字号收紧,不再用整行大胶囊占掉首屏 */
+  .topbar-inner{
+    padding:8px 12px;
+    row-gap:7px
+  }
+  .top-actions .btn{
+    min-height:40px;
+    font-size:13px;
+    padding:8px 12px
+  }
+  .top-actions .beans-chip,.top-actions .user-chip{
+    min-height:40px
+  }
+  #lobby,#rooms,#games,#rank,#boards,#hallSec,#catTabsWrap{
+    scroll-margin-top:112px
+  }
+  /* 对局页按手机重排:页边距收紧,棋盘尽量吃满整屏宽,桌面侧栏的面板改成紧凑的整行信息块 */
+  .board-view{
+    padding:12px 8px 38px
+  }
+  .bv-top{
+    margin-bottom:12px
+  }
+  .bv-top > div{
+    min-width:0
+  }
+  .bv-sub{
+    overflow-wrap:anywhere
+  }
+  .jq-board-wrap{
+    padding:8px;
+    border-radius:16px
+  }
+  .fx-board-wrap{
+    padding:6px;
+    border-radius:16px
+  }
+  .fx-board{
+    padding:4px;
+    border-radius:10px
+  }
+  .fx-grid{
+    gap:1px;
+    padding:1px
+  }
+  .fx-plane{
+    font-size:clamp(10px,3.1vw,14px)
+  }
+  .jq-board{
+    padding:8px
+  }
+  .bv-side{
+    gap:10px
+  }
+  .bv-panel{
+    padding:13px 14px;
+    border-radius:14px
+  }
+  .bv-player{
+    padding:8px 6px;
+    min-width:0
+  }
+  .bv-player > span:nth-child(2) {
+    min-width:0
+  }
+  .bv-player .dt{
+    overflow-wrap:anywhere
+  }
+  .fx-diceface{
+    width:58px;
+    height:58px;
+    font-size:44px;
+    border-radius:12px
+  }
+  .fx-roll .btn{
+    min-height:48px
+  }
+  /* 大厅排行榜行:分数不被中间说明挤压,说明文字在名字下方自然换行 */
+  .rank-row{
+    gap:10px
+  }
+  .rank-row > span:nth-child(3) {
+    flex:1;
+    min-width:0
+  }
+  .rank-detail{
+    overflow-wrap:anywhere
+  }
+  .rank-score{
+    flex-shrink:0
+  }
+}

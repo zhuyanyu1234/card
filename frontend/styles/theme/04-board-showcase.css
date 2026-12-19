@@ -1,0 +1,258 @@
+/* ---------- Board-game showcase (军棋 / 飞行棋) ---------- */
+#boards {
+  scroll-margin-top:82px
+}
+.showcase {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px
+}
+.show-card {
+  border-radius:var(--radius);
+  overflow:hidden;
+  border:1px solid var(--line);
+  text-align:left;
+  width:100%;
+  color:var(--text);
+  padding:0;
+  display:block;
+  transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease
+}
+.show-card:hover{
+  transform:translateY(-3px);
+  box-shadow:0 18px 36px rgba(0,0,0,.35)
+}
+.show-visual {
+  height:172px;
+  position:relative;
+  overflow:hidden
+}
+.show-body {
+  padding:20px 22px 22px
+}
+.show-body h3{
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;
+  font-size:22px;
+  font-weight:900;
+  margin:0;
+  color:#fff
+}
+.show-body p{
+  font-size:13.5px;
+  line-height:1.7;
+  color:var(--muted);
+  margin:8px 0 16px;
+  min-height:46px
+}
+.show-tags {
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-bottom:18px
+}
+.show-tags span{
+  font-size:11.5px;
+  padding:5px 10px;
+  border-radius:999px;
+  border:1px solid var(--line-strong);
+  color:var(--paper-dim);
+  background:rgba(0,0,0,.22)
+}
+.show-foot {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px
+}
+.show-players {
+  font-size:12.5px;
+  color:var(--muted);
+  display:flex;
+  align-items:center;
+  gap:6px
+}
+.show-players .dot{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:#5fd68a
+}
+/* junqi visual: sand board + tiles */
+.show-junqi {
+  background:linear-gradient(180deg,#232d18,#141c0e)
+}
+.show-junqi:hover{
+  border-color:rgba(190,178,106,.6)
+}
+.show-junqi .show-visual{
+  background:repeating-linear-gradient(0deg,transparent 0 33px,rgba(60,52,26,.35) 33px 34px),repeating-linear-gradient(90deg,transparent 0 33px,rgba(60,52,26,.35) 33px 34px),linear-gradient(150deg,#e2d2a2,#cbb87f)
+}
+.show-junqi .show-visual::after{
+  content:"前线";
+  position:absolute;
+  left:0;
+  right:0;
+  top:50%;
+  transform:translateY(-50%);
+  text-align:center;
+  font-size:11px;
+  letter-spacing:.6em;
+  color:rgba(90,74,32,.55);
+  font-weight:700;
+  border-top:1px dashed rgba(90,74,32,.5);
+  border-bottom:1px dashed rgba(90,74,32,.5);
+  padding:3px 0
+}
+.jq-flag {
+  position:absolute;
+  top:14px;
+  left:18px;
+  background:#a4262c;
+  color:#ffe9b0;
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;
+  font-weight:900;
+  font-size:13px;
+  letter-spacing:.14em;
+  padding:7px 12px 7px 14px;
+  border-radius:3px;
+  box-shadow:0 6px 14px rgba(60,30,0,.35);
+  z-index:2
+}
+.jq-flag::before{
+  content:"";
+  position:absolute;
+  left:-4px;
+  top:-6px;
+  bottom:-14px;
+  width:3px;
+  background:#6d5320;
+  border-radius:2px
+}
+.jq-tiles {
+  position:absolute;
+  right:16px;
+  bottom:14px;
+  display:flex;
+  gap:7px;
+  z-index:2
+}
+.jq-tile {
+  width:44px;
+  height:56px;
+  border-radius:6px;
+  background:linear-gradient(165deg,#fffaf0,#eadfc2);
+  color:#a4262c;
+  display:grid;
+  place-items:center;
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;
+  font-weight:900;
+  font-size:14px;
+  writing-mode:vertical-rl;
+  letter-spacing:.12em;
+  box-shadow:0 8px 16px rgba(60,40,0,.35),inset 0 0 0 2px rgba(164,38,44,.5)
+}
+.jq-tile.back {
+  background:linear-gradient(165deg,#3d4a26,#232d15);
+  color:var(--gold-2);
+  writing-mode:horizontal-tb;
+  font-size:17px;
+  box-shadow:0 8px 16px rgba(60,40,0,.35),inset 0 0 0 2px rgba(238,207,138,.4)
+}
+.jq-tile.blue {
+  color:#24507e;
+  box-shadow:0 8px 16px rgba(60,40,0,.35),inset 0 0 0 2px rgba(36,80,126,.5)
+}
+/* feixing visual: sky + route + dice */
+.show-feixing {
+  background:linear-gradient(180deg,#17334d,#0e2233)
+}
+.show-feixing:hover{
+  border-color:rgba(126,184,240,.6)
+}
+.show-feixing .show-visual{
+  background:linear-gradient(160deg,#bfe0f7,#8fc3ec 55%,#6ea9dd)
+}
+.fx-route {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%
+}
+.fx-dice {
+  position:absolute;
+  right:18px;
+  bottom:16px;
+  width:56px;
+  height:56px;
+  background:#fff;
+  border-radius:13px;
+  box-shadow:0 10px 20px rgba(20,50,90,.35);
+  display:grid;
+  place-items:center;
+  font-size:38px;
+  color:#1c2f45;
+  line-height:1;
+  transform:rotate(-8deg);
+  z-index:2
+}
+.fx-planes {
+  position:absolute;
+  left:18px;
+  top:14px;
+  display:flex;
+  gap:8px;
+  z-index:2
+}
+.fx-plane-dot {
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-size:16px;
+  color:#fff;
+  box-shadow:0 6px 12px rgba(20,50,90,.35);
+  border:2px solid #fff
+}
+/* games-grid special tiles */
+.game-tile.quad {
+  background:conic-gradient(#e14b4b 0 25%,#f2b134 0 50%,#3faf6e 0 75%,#3f7fd1 0 100%);
+  color:#fff;
+  text-shadow:0 1px 3px rgba(0,0,0,.45)
+}
+.game-tile.army {
+  background:linear-gradient(160deg,#46582a,#232d15);
+  color:#ffe9b0;
+  box-shadow:inset 0 0 0 2px rgba(238,207,138,.45)
+}
+.game.game-wide {
+  grid-column:1 / -1
+}
+.game-wide .jq-mini{
+  display:flex;
+  gap:5px;
+  margin-left:6px;
+  flex-shrink:0
+}
+.game-wide .jq-mini i{
+  font-style:normal;
+  width:30px;
+  height:38px;
+  border-radius:4px;
+  background:linear-gradient(165deg,#fffaf0,#eadfc2);
+  color:#a4262c;
+  display:grid;
+  place-items:center;
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;
+  font-weight:900;
+  font-size:11px;
+  writing-mode:vertical-rl;
+  box-shadow:inset 0 0 0 1.5px rgba(164,38,44,.5)
+}
+.game-wide .jq-mini i.back{
+  background:linear-gradient(165deg,#3d4a26,#232d15);
+  color:var(--gold-2);
+  writing-mode:horizontal-tb;
+  font-size:12px;
+  box-shadow:inset 0 0 0 1.5px rgba(238,207,138,.4)
+}

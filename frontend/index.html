@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#0a2a1e" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<title>欢乐斗地主 · 联机对战</title>
+
+
+
+<!-- ⚠️ 必须加载外部样式表：style.css 里有全部页面的基础样式
+     （.screen 显隐、登录浮层、牌桌、休闲游戏、棋盘、结算面板…）。
+     改版时这一行被删掉过，导致所有 .screen 都按 section 默认 display:block
+     叠在一起（页面高度暴涨、大厅之外的内容全露出来）。
+     放在内联 <style> 之前：内联的首页主题随后解析，可以覆盖这里的同优先级规则。 -->
+<link rel="stylesheet" href="/local-fonts.css" />
+  <link rel="stylesheet" href="/style.css" />
+<style>
+/* @include:theme-css */
+</style>
+</head>
+<body>
+
+
+<!-- @include partials/proto-junqi.html -->
+
+<!-- @include partials/proto-feixing.html -->
+
+<!-- @include partials/proto-c24.html -->
+
+<!-- @include partials/proto-entry.html -->
+
+<!-- @include partials/modal-login.html -->
+
+<!-- @include partials/modal-match.html -->
+
+<!-- @include partials/modal-rank.html -->
+
+<!-- @include partials/modal-friends.html -->
+
+<!-- @include partials/modal-dm.html -->
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- @include partials/modal-rename.html -->
+
+
+
+<!-- @include partials/stubs-auth.html -->
+<div id="app">
+
+<!-- @include partials/screen-lobby.html -->
+
+
+<!-- @include partials/screen-custom.html -->
+
+<!-- @include partials/screen-hall.html -->
+
+<!-- @include partials/overlay-history.html -->
+
+<!-- @include partials/overlay-lb.html -->
+
+<!-- @include partials/overlay-replay.html -->
+
+<!-- @include partials/screen-table.html -->
+
+<!-- @include partials/screen-casual24.html -->
+
+
+<!-- @include partials/screen-online.html -->
+  </div>
+
+<!-- @include partials/overlay-result.html -->
+
+  <script type="module" src="/app.js"></script>
+
+
+
+</body>
+</html>

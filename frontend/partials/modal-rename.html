@@ -1,0 +1,23 @@
+<!-- ===== 改名弹层：昵称（展示名）与登录名分离，登录名永不改变 ===== -->
+<div class="overlay" id="renameOverlay" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="renameTitle">修改昵称</h3>
+        <p>昵称是对局、好友、榜单里显示的名字；登录名不变，下次仍用原用户名登录。</p>
+      </div>
+      <button class="modal-x" type="button" data-close="renameOverlay" aria-label="关闭">✕</button>
+    </div>
+    <form class="form" id="renameForm" novalidate>
+      <div class="err" id="renameErr"></div>
+      <div class="field">
+        <label for="renameInput">新昵称</label>
+        <input id="renameInput" autocomplete="nickname" placeholder="2~16 位，中文 / 字母 / 数字 / 下划线" maxlength="16">
+        <div class="hint">登录名：<b id="renameLogin">—</b>（不可修改，仅用于登录）</div>
+      </div>
+      <button class="btn btn-gold" type="submit" id="renameSubmit">保存昵称</button>
+      <button class="btn btn-ghost" type="button" data-close="renameOverlay">取消</button>
+      <p class="fine">改名后 24 小时内不能再改。已进入房间的玩家需要重新进房才会显示新名字。</p>
+    </form>
+  </div>
+</div>

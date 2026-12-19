@@ -1,0 +1,158 @@
+    <!-- ==================== 牌桌 ==================== -->
+    <section class="screen" id="screen-table">
+      <div id="table">
+        <div class="topbar">
+          <span class="room" id="tb-room">房间 —</span>
+          <button class="ghost" id="btn-invite" style="display:none;padding:5px 10px;font-size:12px" title="复制邀请链接，发给好友打开即可加入本房间"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.2"/><circle cx="17.5" cy="5.5" r="2.2"/><circle cx="17.5" cy="18.5" r="2.2"/><path d="M8 11l7.4-4.4M8 13l7.4 4.4"/></svg>邀请</button>
+          <span class="pill pill--room" id="tb-roomtype">初级场</span>
+          <span class="pill" id="tb-base">底分 1</span>
+          <span class="pill pill--phase" id="tb-phase">等待中</span>
+          <span class="pill pill--mult" id="tb-mult" title="点击查看倍数明细">倍数 1</span>
+          <span class="spacer"></span>
+          <span class="pill" id="tb-conn">连接中…</span>
+          <button class="ghost" id="btn-mute" style="padding:5px 8px;font-size:13px" title="音效开关"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3.2l4.8 3.8V6.2L7.2 10z"/><path d="M15.4 9.4a3.8 3.8 0 0 1 0 5.2"/><path d="M17.6 7.2a7 7 0 0 1 0 9.6"/></svg></button>
+          <button class="ghost" id="btn-counter" style="padding:5px 10px;font-size:12px" title="记牌器开关（记住本机偏好）">记牌器</button>
+          <button class="ghost" id="btn-start" style="display:none;padding:5px 12px;font-size:12px"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="8.5" width="14" height="10" rx="2.5"/><circle cx="12" cy="4.6" r="1.2"/><path d="M12 5.8v2.7"/><circle cx="9.4" cy="13.2" r="1" fill="currentColor" stroke="none"/><circle cx="14.6" cy="13.2" r="1" fill="currentColor" stroke="none"/><path d="M9.8 16.2h4.4"/></svg>补机器人开局</button>
+          <button class="ghost" id="btn-trustee" style="padding:5px 12px;font-size:12px" title="托管后由系统自动出牌，随时可取消">托管</button>
+          <button class="ghost" id="btn-leave" style="padding:5px 12px;font-size:12px">退出</button>
+        </div>
+
+        <!-- 倍数明细 -->
+        <div class="mult-panel" id="mult-panel">
+          <div class="mult-panel__title">倍数明细</div>
+          <div class="mult-panel__rows" id="mult-rows"></div>
+        </div>
+
+        <!-- 记牌器：整条横向铺开，避免压住两侧座位 -->
+        <div class="counter" id="counter" style="display:none"></div>
+
+        <!-- 掼蛋：级牌横幅（第几副 / 本局打 X / 两队 2→A 进度 / 逢人配）。
+             放在记牌器下方的流内位置：绝对定位会压在记牌器条上（实测两条撞在一起）。 -->
+        <div class="gd-banner" id="gd-banner" hidden></div>
+        <!-- 掼蛋：进贡 / 还贡面板（轮到的座位在中央操作，浮在桌面中央） -->
+        <div class="gd-tribute" id="gd-tribute" hidden></div>
+
+        <div class="middle">
+          <!-- 对家（四人模式）：顶中头像卡 -->
+          <div class="seat seat--side seat--top" id="seat-top" style="display:none">
+            <div class="seat__frame">
+              <div class="seat__avatar">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <circle cx="12" cy="8.4" r="3.6"/>
+                  <path d="M4.8 20c1.1-3.6 3.9-5.4 7.2-5.4s6.1 1.8 7.2 5.4"/>
+                </svg>
+              </div>
+              <span class="seat__count" id="count-top">—</span>
+              <span class="badge" id="badge-top" style="display:none"></span>
+            </div>
+            <div class="seat__name" id="name-top">等待加入</div>
+            <div class="seat__chips">
+              <span class="chip chip--beans" id="beans-top">—</span>
+              <span class="chip chip--double" id="double-top" style="display:none"></span>
+              <span class="chip chip--ming" id="ming-top" style="display:none">明牌</span>
+            </div>
+            <div class="seat__bubble" id="bubble-top"></div>
+          </div>
+
+          <!-- 左家：左上角头像卡 -->
+          <div class="seat seat--side seat--left" id="seat-left">
+            <div class="seat__frame">
+              <div class="seat__avatar">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <circle cx="12" cy="8.4" r="3.6"/>
+                  <path d="M4.8 20c1.1-3.6 3.9-5.4 7.2-5.4s6.1 1.8 7.2 5.4"/>
+                </svg>
+              </div>
+              <span class="seat__count" id="count-left">—</span>
+              <span class="badge" id="badge-left" style="display:none"></span>
+            </div>
+            <div class="seat__name" id="name-left">等待加入</div>
+            <div class="seat__chips">
+              <span class="chip chip--beans" id="beans-left">—</span>
+              <span class="chip chip--double" id="double-left" style="display:none"></span>
+              <span class="chip chip--ming" id="ming-left" style="display:none">明牌</span>
+            </div>
+            <div class="seat__bubble" id="bubble-left"></div>
+          </div>
+
+          <!-- 左家出牌区 -->
+          <div class="played played--left" id="played-left"></div>
+
+          <!-- 中央：底牌 + 中央出牌区 -->
+          <div class="center">
+            <div class="center__label" id="bottom-row">底牌 <b id="bottom-label"></b></div>
+            <div class="bottom-cards" id="bottom-cards"></div>
+            <div class="lastplay" id="lastplay"></div>
+            <div class="timer" id="timer"></div>
+          </div>
+
+          <!-- 右家出牌区 -->
+          <div class="played played--right" id="played-right"></div>
+
+          <!-- 右家：右上角头像卡 -->
+          <div class="seat seat--side seat--right" id="seat-right">
+            <div class="seat__frame">
+              <div class="seat__avatar">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <circle cx="12" cy="8.4" r="3.6"/>
+                  <path d="M4.8 20c1.1-3.6 3.9-5.4 7.2-5.4s6.1 1.8 7.2 5.4"/>
+                </svg>
+              </div>
+              <span class="seat__count" id="count-right">—</span>
+              <span class="badge" id="badge-right" style="display:none"></span>
+            </div>
+            <div class="seat__name" id="name-right">等待加入</div>
+            <div class="seat__chips">
+              <span class="chip chip--beans" id="beans-right">—</span>
+              <span class="chip chip--double" id="double-right" style="display:none"></span>
+              <span class="chip chip--ming" id="ming-right" style="display:none">明牌</span>
+            </div>
+            <div class="seat__bubble" id="bubble-right"></div>
+          </div>
+        </div>
+
+        <div class="bottom">
+          <div class="teammate" id="teammate-box" style="display:none"></div>
+          <div class="phase-actions" id="phase-actions"></div>
+          <div class="my-played" id="played-me"></div>
+          <div class="myinfo">
+            <div class="seat__frame seat__frame--me">
+              <div class="seat__avatar" id="avatar-me">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <circle cx="12" cy="8.4" r="3.6"/>
+                  <path d="M4.8 20c1.1-3.6 3.9-5.4 7.2-5.4s6.1 1.8 7.2 5.4"/>
+                </svg>
+              </div>
+              <span class="badge" id="badge-me" style="display:none"></span>
+            </div>
+            <span class="seat__count" id="my-role">—</span>
+            <span class="pill strength-chip" id="strength-chip" style="display:none" title="根据大牌、炸弹等估算的手牌强度（0~100）"></span>
+            <span class="chip chip--beans" id="beans-me">—</span>
+            <span id="my-name">我</span>
+            <span class="spacer" style="flex:1"></span>
+            <button class="ghost btn-ming" id="btn-ming" style="display:none"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8c.6 2.7-4.2 4.7-4.2 8.9a6.2 6.2 0 0 0 12.4 0c0-2.1-1-3.7-2.3-4.9-.2 1.5-1 2.5-2.4 2.8.9-2.6-.4-5.3-3.5-6.8z"/></svg>明牌 ×<span id="ming-factor">5</span></button>
+            <div class="chat-box">
+              <div class="chat-log" id="chat-log"></div>
+              <input class="chat-input" id="chat-input" maxlength="60" placeholder="说点什么…" />
+            </div>
+            <div class="quick-chat" id="quick-chat"></div>
+          </div>
+          <div class="seat__bubble bubble--me" id="bubble-me"></div>
+          <div class="hand-viewport" id="my-hand-vp">
+            <div class="hand" id="my-hand"></div>
+          </div>
+
+          <div class="actions">
+            <button id="btn-hint">提示</button>
+            <button id="btn-pass">不出</button>
+            <button class="primary" id="btn-play">出牌</button>
+            <span class="spacer"></span>
+            <div class="actions-side">
+              <button id="btn-clear" class="ghost">清空选择</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="fx-layer" aria-hidden="true"></div>
+      <div id="deal-layer" aria-hidden="true"></div>
+    </section>

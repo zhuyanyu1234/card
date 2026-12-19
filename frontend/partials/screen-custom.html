@@ -1,0 +1,89 @@
+    <!-- 自定义房间配置页 -->
+    <section class="screen" id="screen-custom">
+      <div class="casual-bar">
+        <button class="ghost" id="cu-back"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>大厅</button>
+        <span class="casual-bar__title">自定义房间</span>
+        <span class="spacer"></span>
+        <span class="pill">无需登录 · 好友同房间号即进</span>
+      </div>
+      <main class="custom-stage">
+        <!-- 自定义房间表单 -->
+        <div id="custom-form">
+          <div class="field" id="field-server" style="display:none">
+            <label>接入服务器（房间创建在你选的服务器上，好友通过邀请链接跨服加入）</label>
+            <div class="row" id="server-pick" style="gap:8px;flex-wrap:wrap"></div>
+          </div>
+          <div class="field">
+            <label>玩法模式</label>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <button type="button" class="mode-toggle active" data-mode="ddz">🃏 斗地主</button>
+              <button type="button" class="mode-toggle" data-mode="ddz4">👥 四人斗地主</button>
+              <button type="button" class="mode-toggle" data-mode="2v2">🤝 2V2组队</button>
+              <button type="button" class="mode-toggle" data-mode="pdk">🏃 跑得快</button>
+              <button type="button" class="mode-toggle" data-mode="gd" title="两副牌 4 人 2 队，对家搭档；从 2 打到 A">🥚 掼蛋</button>
+            </div>
+          </div>
+          <div class="field" id="field-prestyle">
+            <label>场次玩法（仅斗地主）</label>
+            <div class="row" style="gap:8px">
+              <button type="button" class="mode-toggle active" data-pre="none" title="标准玩法">经典</button>
+              <button type="button" class="mode-toggle" data-pre="noshuffle" title="发牌不洗，炸弹成堆">不洗牌</button>
+              <button type="button" class="mode-toggle" data-pre="swap3" title="发牌后每人选3张随机互换，再叫地主">换三张</button>
+              <button type="button" class="mode-toggle" data-pre="discard3" title="发牌后每人弃0~3张，弃大牌加倍">弃三张</button>
+            </div>
+          </div>
+          <div class="field" id="field-wild">
+            <label>癞子（仅斗地主）</label>
+            <div class="row" style="gap:8px">
+              <button type="button" class="mode-toggle active" data-wildc="0">不用癞子</button>
+              <button type="button" class="mode-toggle" data-wildc="1" title="随机一个点数为万能牌">癞子</button>
+              <button type="button" class="mode-toggle" data-wildc="2" title="两个点数共8张万能牌">天地癞子</button>
+            </div>
+          </div>
+          <div class="field" id="field-hidden">
+            <label>房间可见性</label>
+            <div class="row" style="gap:8px">
+              <button type="button" class="mode-toggle active" data-hidden="0">🌐 公开（出现在自建房大厅）</button>
+              <button type="button" class="mode-toggle" data-hidden="1" title="不出现在大厅列表，好友仅凭房间码进入">🔒 隐藏（仅房间码可进）</button>
+            </div>
+          </div>
+          <div class="field" id="field-bot">
+            <label>人机难度（补机器人/人机开局时生效；匹配场固定高手）</label>
+            <div class="row" style="gap:8px">
+              <button type="button" class="mode-toggle" data-diff="easy">🌱 入门</button>
+              <button type="button" class="mode-toggle" data-diff="normal">🌿 进阶</button>
+              <button type="button" class="mode-toggle active" data-diff="hard">🌳 高手</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>昵称</label>
+            <input id="input-name" maxlength="12" placeholder="最多 12 个字" />
+          </div>
+          <div class="field">
+            <label>房间号（≥6 位，相同房间号进同一房间）</label>
+            <div class="row">
+              <input id="input-room" maxlength="24" placeholder="例如 k7m2xq9p" />
+              <button id="btn-random" title="随机房间号" style="flex:0 0 auto">随机</button>
+            </div>
+          </div>
+          <button class="primary" id="btn-enter" style="width:100%">进入房间</button>
+        </div>
+        <details class="rules-wrap">
+          <summary>玩法说明</summary>
+          <div class="rules">
+            <b>斗地主</b>：叫地主 → 抢地主 → 加倍 → 出牌；每抢一次倍数 ×2，明牌 ×5 或 ×2，
+            底牌牌型 ×2~4，每个炸弹 ×2，春天 ×2，先出完的一方获胜。<br />
+            <b>跑得快</b>：48 张牌（去大小王、3 张 2、1 张 A）每人 16 张，持♠3者先出且首手必须含♠3；
+            有大必出不能过，连对两对起，先出完者胜，输家按剩余张数计分（剩 1 张保本、全关翻倍），
+            每个炸弹倍数 ×2。<br />
+            <b>四人斗地主</b>：两副牌每人 25 张 + 8 底牌，叫分 1/2/3 定地主（1 打 3）；无三带一/四带二，
+            三张和飞机只能带对，炸弹不能带牌；炸弹张数多者大，四王「天尊」最大；
+            5/6 炸 ×2、7/8 炸 ×3、天尊 ×4；地主得分 3 倍底分。<br />
+            <b>2V2组队</b>：两副牌去掉 3/4/5 共 84 张每人 21 张，对家组队；随机先手，后手队各可弃 1 张；
+            队友互相看牌；炸弹阶梯 四炸&lt;双王炸&lt;五炸&lt;六炸&lt;三王炸&lt;七炸&lt;八炸&lt;四王炸；
+            任一队员出完即全队胜。<br />
+            <b>公平性</b>：洗牌与发牌全部在服务端完成，你的手牌只有你自己能收到；出牌由服务端校验。
+          </div>
+        </details>
+      </main>
+    </section>

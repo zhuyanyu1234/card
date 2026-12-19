@@ -1,0 +1,197 @@
+:root{
+  --bg:#a81117;
+  --bg-2:#7c0f14;
+  --felt:#2f9455;
+  --felt-2:#1f7a44;
+  --felt-3:#145a32;
+  --felt-hi:#4cb271;
+  --rail:#f2dca4;
+  --panel:rgba(255,252,243,.96);
+  --panel-2:rgba(255,250,240,.98);
+  --line:rgba(150,108,44,.25);
+  --line-2:rgba(212,152,62,.6);
+  --muted:#8a7350;
+  --gold:#ffd75e;
+  --gold-2:#f0a83c;
+  --gold-3:#c8892a;
+  --text:#5a3a1e;
+  --pos:#e23c3c;
+  --neg:#1fa856;
+  --accent:#e8762a;
+  --danger:#e23c3c;
+  --cta-hi:#ffe08e;
+  --cta:#f6a93b;
+  --cta-lo:#d97f16;
+  --radius:16px;
+  --shadow:0 16px 40px rgba(90,10,6,.35);
+  --font:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif
+}
+* {
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent
+}
+html,body {
+  margin:0;
+  padding:0;
+  height:100%;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font);
+  overflow:hidden
+}
+#app {
+  height:100%
+}
+::selection{
+  background:#ffd75e66
+}
+::-webkit-scrollbar{
+  width:8px;
+  height:8px
+}
+::-webkit-scrollbar-thumb{
+  background:#ffd67859;
+  border-radius:8px
+}
+::-webkit-scrollbar-track{
+  background:transparent
+}
+.screen {
+  display:none;
+  height:100%
+}
+.screen.active {
+  display:block
+}
+button {
+  font-family:inherit;
+  font-size:14px;
+  cursor:pointer;
+  border:1.5px solid rgba(184,120,40,.55);
+  background:linear-gradient(180deg,#fff4cf,#ffe29a 46%,#f9c55e);
+  color:#6e3a08;
+  border-radius:13px;
+  padding:10px 16px;
+  font-weight:700;
+  box-shadow:inset 0 1px #fffc,0 3px #965a1473,0 6px 14px #78320a40;
+  transition:transform .08s ease,filter .14s ease,box-shadow .14s ease
+}
+@media(hover:hover) {
+  button:hover:not(:disabled) {
+    filter:brightness(1.05) saturate(1.05)
+  }
+}
+button:active:not(:disabled) {
+  transform:translateY(2px);
+  box-shadow:inset 0 1px #ffffffb3,0 1px #965a1473,0 3px 8px #78320a33
+}
+button:disabled{
+  opacity:.45;
+  cursor:not-allowed;
+  filter:grayscale(.25)
+}
+button.primary {
+  background:linear-gradient(180deg,#fff3b8,#ffd35e 42%,#f9a83b 78%,#ef8f22);
+  border-color:#c07a1a;
+  color:#6e3a08;
+  font-weight:900;
+  letter-spacing:2px;
+  box-shadow:inset 0 2px #ffffffd9,inset 0 -3px #c8781e66,0 4px #c47a18,0 10px 22px #b4641466
+}
+@media(hover:hover) {
+  button.primary:hover:not(:disabled) {
+    background:linear-gradient(180deg,#fff7cc,#ffdc74 42%,#ffb449 78%,#f39828)
+  }
+}
+button.primary:active:not(:disabled) {
+  transform:translateY(3px);
+  box-shadow:inset 0 2px #ffffffb3,inset 0 -2px #c8781e59,0 1px #c47a18,0 4px 10px #b4641459
+}
+button.ghost {
+  background:#ffffff29;
+  border-color:#ffe2aa80;
+  color:#fff2d8;
+  box-shadow:inset 0 1px #ffffff2e
+}
+@media(hover:hover) {
+  button.ghost:hover:not(:disabled) {
+    background:#ffffff3d
+  }
+}
+.icon {
+  width:14px;
+  height:14px;
+  vertical-align:-2px;
+  margin-right:3px
+}
+.row {
+  display:flex;
+  align-items:center;
+  gap:10px
+}
+.row .spacer,.spacer{
+  flex:1
+}
+input {
+  font-family:inherit;
+  font-size:14px;
+  width:100%;
+  padding:11px 13px;
+  border-radius:12px;
+  border:1.5px solid #e0c48c;
+  background:#fffdf4;
+  color:var(--text);
+  outline:none;
+  box-shadow:inset 0 2px 4px #96641e1a;
+  transition:border-color .15s ease,box-shadow .15s ease
+}
+input:focus{
+  border-color:var(--gold-2);
+  box-shadow:0 0 0 3px #f6a93b40,inset 0 2px 4px #96641e14
+}
+input::placeholder{
+  color:#c2a878
+}
+@media(pointer:coarse) {
+  input,.chat-input{
+    font-size:16px
+  }
+}
+.field {
+  margin-bottom:14px
+}
+.field label{
+  display:block;
+  font-size:12px;
+  color:var(--muted);
+  margin-bottom:6px;
+  letter-spacing:.5px
+}
+.pill {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:4px 11px;
+  border-radius:999px;
+  background:#5a140e59;
+  border:1px solid rgba(255,214,120,.35);
+  font-size:12px;
+  color:#ffe3ae;
+  white-space:nowrap
+}
+.pill--room {
+  color:#ffe9bd;
+  border-color:#ffd6788c;
+  font-weight:600
+}
+.pill--phase {
+  color:#ffc59d;
+  border-color:#ffa06e73
+}
+.pill--mult {
+  color:var(--gold);
+  cursor:pointer;
+  font-weight:800;
+  border-color:#ffd67899;
+  background:#5a140e80
+}
