@@ -1,0 +1,122 @@
+-- D1 schema for ffobb-card-clone (also applied lazily from src/db.js)
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  nick TEXT NOT NULL,
+  pass_hash TEXT NOT NULL,
+  beans INTEGER NOT NULL DEFAULT 3000,
+  stars INTEGER NOT NULL DEFAULT 0,
+  games INTEGER NOT NULL DEFAULT 0,
+  wins INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
+CREATE TABLE IF NOT EXISTS signins (
+  user_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  amount INTEGER NOT NULL,
+  streak INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, day)
+);
+
+CREATE TABLE IF NOT EXISTS reliefs (
+  user_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, day)
+);
+
+CREATE TABLE IF NOT EXISTS history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  ts INTEGER NOT NULL,
+  win INTEGER NOT NULL DEFAULT 0,
+  role TEXT NOT NULL DEFAULT 'farmer',
+  delta INTEGER NOT NULL DEFAULT 0,
+  multiplier INTEGER NOT NULL DEFAULT 1,
+  spring INTEGER NOT NULL DEFAULT 0,
+  pve INTEGER NOT NULL DEFAULT 0,
+  mode TEXT NOT NULL DEFAULT 'room',
+  rid TEXT,
+  game TEXT NOT NULL DEFAULT 'ddz',
+  players TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_history_user ON history(user_id, ts DESC);
+
+CREATE TABLE IF NOT EXISTS replays (
+  rid TEXT PRIMARY KEY,
+  data TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS presence (
+  id TEXT PRIMARY KEY,
+  last_seen INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS rooms_meta (
+  room_id TEXT PRIMARY KEY,
+  game TEXT NOT NULL,
+  host_name TEXT NOT NULL,
+  hidden INTEGER NOT NULL DEFAULT 0,
+  players INTEGER NOT NULL DEFAULT 0,
+  max_players INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS match_queue (
+  user_id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  room_type TEXT NOT NULL,
+  game TEXT NOT NULL,
+  joined_at INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'waiting',
+  room_id TEXT,
+  with_bots INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_match_waiting ON match_queue(status, room_type, game, joined_at);
+
+CREATE TABLE IF NOT EXISTS friends (
+  user_id INTEGER NOT NULL,
+  friend_id INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, friend_id)
+);
+
+CREATE TABLE IF NOT EXISTS friend_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  from_id INTEGER NOT NULL,
+  to_id INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  from_id INTEGER NOT NULL,
+  to_id INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  ts INTEGER NOT NULL,
+  read INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages(from_id, to_id, id);
+
+CREATE TABLE IF NOT EXISTS invites (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  from_id INTEGER NOT NULL,
+  to_id INTEGER NOT NULL,
+  room_id TEXT NOT NULL,
+  game TEXT NOT NULL,
+  hidden INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  dismissed INTEGER NOT NULL DEFAULT 0
+);

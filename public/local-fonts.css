@@ -1,0 +1,7 @@
+/* Local fallback stack replacing Cloudflare-injected webfonts. */
+:root {
+  --font: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", system-ui, sans-serif;
+}
+body, button, input, select, textarea { font-family: var(--font-sans); }
+h1, h2, h3, .hero__title, .brand__name { font-family: var(--font); }

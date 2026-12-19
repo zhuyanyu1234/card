@@ -1,0 +1,2186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>欢乐斗地主 · 联机对战</title>
+
+
+
+<!-- ⚠️ 必须加载外部样式表：style.css 里有全部页面的基础样式
+     （.screen 显隐、登录浮层、牌桌、休闲游戏、棋盘、结算面板…）。
+     改版时这一行被删掉过，导致所有 .screen 都按 section 默认 display:block
+     叠在一起（页面高度暴涨、大厅之外的内容全露出来）。
+     放在内联 <style> 之前：内联的首页主题随后解析，可以覆盖这里的同优先级规则。 -->
+<link rel="stylesheet" href="/local-fonts.css" />
+  <link rel="stylesheet" href="/style.css" />
+<style>
+  :root{
+    --felt:#0a2a1e;
+    --felt-2:#0f3d2b;
+    --felt-3:#145239;
+    --ink:#081410;
+    /* 舞台底色：旧版 style.css 顶部定义的是喜庆亮红(--bg:#a81117)，
+       这里不覆盖的话 html 底与 24点/蜘蛛/联机屏的背景会一直是红色，
+       和深绿大厅拼在一起像换了个网站。统一为墨绿。 */
+    --bg:#081410;
+    --bg-2:#0a1f16;
+    --panel:#0e2f22;
+    --panel-2:#123a2a;
+    --line:rgba(246,239,224,.14);
+    --line-strong:rgba(246,239,224,.24);
+    --paper:#f7f1de;
+    --paper-2:#fffaf0;
+    --paper-dim:#e9dfc6;
+    --gold:#d6b26a;
+    --gold-2:#eecf8a;
+    --gold-deep:#9a7d3f;
+    --red:#c62f3b;
+    --red-soft:#e85d68;
+    --text:#f2ecda;
+    --muted:#a8c0b2;
+    --muted-2:#7fa08f;
+    --black-suit:#1a2420;
+    --shadow:0 18px 40px rgba(0,0,0,.38);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text);
+    font-family:"Noto Sans SC", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:36px}
+  button{font-family:inherit;cursor:pointer}
+  a{color:inherit}
+  ::selection{background:var(--gold);color:#1a1405}
+  :focus-visible{outline:2px solid var(--gold-2);outline-offset:2px}
+  button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+  #lobby,#rooms,#games,#rank{scroll-margin-top:82px}
+  .stat .num,.rank-score .s,.beans-chip,.room-meta .v,.game .g-meta .n{font-variant-numeric:tabular-nums}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:40;
+    background:rgba(8,20,16,.92);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+    transition:box-shadow .25s ease;
+  }
+  .topbar.scrolled{box-shadow:0 14px 34px rgba(0,0,0,.42)}
+  .topbar-inner{
+    max-width:1180px;margin:0 auto;padding:0 20px;
+    height:64px;display:flex;align-items:center;gap:18px;
+  }
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;flex-shrink:0}
+  .brand-mark{
+    width:38px;height:38px;border-radius:9px;background:var(--paper);color:var(--ink);
+    display:grid;place-items:center;font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;font-size:20px;
+    box-shadow:inset 0 0 0 2px #fff, 0 4px 14px rgba(0,0,0,.35);
+    transform:rotate(-4deg);
+  }
+  .brand-mark span{color:var(--red)}
+  .brand-name{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;font-size:19px;letter-spacing:.04em;line-height:1}
+  .brand-sub{font-size:11px;color:var(--muted);letter-spacing:.22em;margin-top:3px}
+  .nav{display:flex;gap:4px;margin-left:10px}
+  .nav a{
+    text-decoration:none;font-size:14px;font-weight:500;color:var(--muted);
+    padding:9px 13px;border-radius:999px;min-height:36px;display:inline-flex;align-items:center;
+  }
+  .nav a:hover{color:var(--text);background:rgba(255,255,255,.06)}
+  .nav a.active{color:#171106;background:var(--gold);font-weight:700}
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .top-actions .btn,.top-actions .beans-chip,.top-actions .user-chip{flex-shrink:0}
+  .beans-chip{
+    display:none;align-items:center;gap:7px;background:#1a1408;border:1px solid rgba(214,178,106,.45);
+    color:var(--gold-2);border-radius:999px;padding:6px 12px 6px 8px;font-size:13px;font-weight:700;
+  }
+  .beans-chip .coin{
+    width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%, #f7e2a0, var(--gold) 55%, var(--gold-deep));
+    color:#4a3510;display:grid;place-items:center;font-size:11px;font-weight:900;
+  }
+  .beans-chip.show{display:inline-flex}
+  .user-chip{
+    display:none;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--text);
+    background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 5px;
+  }
+  .user-chip.show{display:inline-flex}
+  .user-chip .avatar{
+    width:26px;height:26px;border-radius:50%;background:var(--felt-3);border:1px solid var(--gold);
+    display:grid;place-items:center;font-size:12px;color:var(--gold-2);font-weight:900;
+  }
+  .btn{
+    border:0;border-radius:999px;font-weight:700;font-size:14px;padding:9px 18px;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap;
+    transition:transform .15s ease, background .15s ease, box-shadow .15s ease;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn-gold{background-color:var(--gold);background-image:linear-gradient(100deg,transparent 32%,rgba(255,255,255,.38) 50%,transparent 68%),linear-gradient(180deg,var(--gold-2),var(--gold));background-size:230% 100%,100% 100%;background-position:125% 0,0 0;animation:goldSheen 4.8s ease-in-out infinite;color:#221806;box-shadow:0 6px 18px rgba(214,178,106,.28)}
+  @keyframes goldSheen{0%,52%{background-position:125% 0,0 0}88%,100%{background-position:-125% 0,0 0}}
+  .btn-gold:hover{box-shadow:0 8px 22px rgba(214,178,106,.4);transform:translateY(-1px)}
+  .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--line-strong)}
+  .btn-ghost:hover{background:rgba(255,255,255,.06)}
+  .btn-sm{padding:7px 14px;font-size:13px}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative;overflow:hidden;
+    background:
+      radial-gradient(1100px 480px at 78% -10%, rgba(238,207,138,.14), transparent 55%),
+      radial-gradient(900px 600px at 12% 110%, rgba(20,82,57,.85), transparent 60%),
+      linear-gradient(180deg, var(--felt-2) 0%, var(--felt) 58%, var(--ink) 100%);
+    border-bottom:1px solid var(--line);
+  }
+  .hero::before{
+    content:"";position:absolute;inset:0;opacity:.5;pointer-events:none;
+    background-image:radial-gradient(rgba(255,255,255,.045) 1px, transparent 1px);
+    background-size:22px 22px;
+  }
+  .hero-inner{
+    position:relative;max-width:1180px;margin:0 auto;padding:52px 20px 0;
+    display:grid;grid-template-columns:1.08fr .92fr;gap:28px;align-items:center;
+  }
+  .hero-eyebrow{
+    display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.18em;color:var(--gold-2);
+    border:1px solid rgba(214,178,106,.4);border-radius:999px;padding:6px 12px;background:rgba(0,0,0,.22);font-weight:700;
+  }
+  .hero-eyebrow .dot{width:7px;height:7px;border-radius:50%;background:#5fd68a;box-shadow:0 0 0 4px rgba(95,214,138,.18);animation:pulse 1.8s ease-in-out infinite}
+  h1.hero-title{
+    font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;
+    font-size:clamp(38px,5.4vw,62px);line-height:1.12;letter-spacing:.02em;margin:20px 0 14px;color:var(--paper-2);
+  }
+  h1.hero-title em{font-style:normal;color:var(--gold-2)}
+  .hero-lead{font-size:16px;line-height:1.75;color:#cfddcf;max-width:34em;margin:0 0 26px}
+  .hero-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn-match{
+    font-size:17px;padding:14px 28px;border-radius:14px;
+  }
+  .btn-match .sub{font-size:12px;font-weight:500;opacity:.75;display:block;line-height:1.2}
+  .btn-match .main{line-height:1.25}
+  .hero-note{font-size:12.5px;color:var(--muted);margin-top:14px}
+  .hero-note b{color:var(--gold-2);font-weight:700}
+
+  /* card fan visual */
+  .fan-wrap{position:relative;min-height:340px;display:flex;align-items:flex-end;justify-content:center}
+  .fan-table{
+    position:absolute;bottom:-34px;left:50%;transform:translateX(-50%);
+    width:480px;height:480px;border-radius:50%;
+    background:radial-gradient(circle at 50% 42%, #17573c, #0d3524 68%);
+    border:14px solid #241708;
+    box-shadow:0 0 0 3px rgba(214,178,106,.35), 0 30px 60px rgba(0,0,0,.5), inset 0 0 80px rgba(0,0,0,.45);
+  }
+  .fan-table::before{
+    content:"斗地主";position:absolute;top:15%;left:50%;transform:translateX(-50%);
+    font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;font-size:44px;letter-spacing:.35em;white-space:nowrap;
+    color:rgba(238,207,138,.08);
+  }
+  .fan-table::after{
+    content:"";position:absolute;inset:24px;border-radius:50%;
+    border:1px solid rgba(238,207,138,.16);
+  }
+  .fan{position:relative;width:340px;height:300px}
+  .pcard{
+    position:absolute;bottom:26px;left:50%;width:118px;height:168px;margin-left:-59px;
+    background:linear-gradient(160deg,#fffdf6,var(--paper) 70%);
+    border-radius:12px;color:var(--black-suit);
+    box-shadow:0 16px 30px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.08);
+    transform-origin:50% 115%;
+    padding:10px 12px;
+    transition:transform .35s ease;
+  }
+  .pcard .rank{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;font-size:26px;line-height:1}
+  .pcard .suit{font-size:20px;line-height:1.15}
+  .pcard .big{position:absolute;inset:0;display:grid;place-items:center;font-size:56px;opacity:.92}
+  .pcard.red{color:var(--red)}
+  .pcard.c1{transform:rotate(-36deg) translateY(12px)}
+  .pcard.c2{transform:rotate(-18deg) translateY(0)}
+  .pcard.c3{transform:rotate(0deg) translateY(-4px)}
+  .pcard.c4{transform:rotate(18deg) translateY(0)}
+  .pcard.joker{transform:rotate(36deg) translateY(12px);background:linear-gradient(160deg,#2b2b30,#101013);color:var(--gold-2)}
+  .pcard.joker .big{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-size:30px;font-weight:900;letter-spacing:.1em}
+  @media (hover:hover) and (prefers-reduced-motion: no-preference){
+    .fan-wrap:hover .pcard.c1{transform:rotate(-41deg) translateY(10px)}
+    .fan-wrap:hover .pcard.c2{transform:rotate(-21deg) translateY(-4px)}
+    .fan-wrap:hover .pcard.c3{transform:rotate(0deg) translateY(-7px)}
+    .fan-wrap:hover .pcard.c4{transform:rotate(21deg) translateY(-4px)}
+    .fan-wrap:hover .pcard.joker{transform:rotate(41deg) translateY(10px)}
+  }
+  .fan-chip{
+    position:absolute;display:flex;align-items:center;gap:8px;background:rgba(6,16,12,.86);
+    border:1px solid var(--line-strong);border-radius:12px;padding:9px 13px;font-size:12.5px;color:var(--paper-dim);
+    box-shadow:var(--shadow);backdrop-filter:blur(6px);
+  }
+  .fan-chip b{color:#fff;font-size:13.5px}
+  .fan-chip.tl{top:6px;left:-8px}
+  .fan-chip.br{bottom:44px;right:-16px}
+  .fan-chip .mini-av{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;color:#10231a}
+  .fan-chip .timer-ring{
+    width:26px;height:26px;border-radius:50%;flex-shrink:0;
+    background:radial-gradient(circle, #0a1f16 0 57%, transparent 58%), conic-gradient(var(--gold-2) 0 80%, rgba(214,178,106,.22) 80% 100%);
+    display:grid;place-items:center;font-size:10px;font-weight:900;color:var(--gold-2);
+  }
+
+  /* stats strip */
+  .stats{
+    position:relative;max-width:1180px;margin:34px auto 0;padding:0 20px;
+  }
+  .stats-bar{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    background:rgba(6,16,12,.72);border:1px solid var(--line);border-bottom:0;
+    border-radius:16px 16px 0 0;overflow:hidden;
+  }
+  .stat{padding:18px 20px 20px;border-left:1px solid var(--line)}
+  .stat:first-child{border-left:0}
+  .stat .num{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-size:27px;font-weight:900;color:#fff;line-height:1.1}
+  .stat .num small{font-size:14px;color:var(--gold-2)}
+  .stat .lab{font-size:12.5px;color:var(--muted);margin-top:4px;letter-spacing:.06em}
+
+  /* ---------- Sections ---------- */
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+  section.block{padding:54px 0 6px}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+  .sec-head h2{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-size:27px;font-weight:900;margin:0;color:var(--paper-2);letter-spacing:.02em}
+  .sec-head p{margin:6px 0 0;color:var(--muted);font-size:14px;line-height:1.6}
+  .sec-link{font-size:13.5px;color:var(--gold-2);text-decoration:none;font-weight:700;padding:8px 4px;min-height:36px;display:inline-flex;align-items:center}
+  .sec-link:hover{text-decoration:underline}
+
+  /* room cards */
+  .rooms{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .room{
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid var(--line);border-radius:var(--radius);padding:20px 18px 18px;
+    display:flex;flex-direction:column;gap:0;position:relative;overflow:hidden;text-align:left;width:100%;color:var(--text);
+    transition:border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+  }
+  .room:hover{border-color:rgba(214,178,106,.55);transform:translateY(-3px);box-shadow:0 16px 32px rgba(0,0,0,.32)}
+  .room::after{
+    content:"";position:absolute;right:-34px;top:-34px;width:110px;height:110px;border-radius:50%;
+    background:radial-gradient(circle, rgba(214,178,106,.16), transparent 70%);
+  }
+  .room-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .room-name{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-size:21px;font-weight:900;color:#fff}
+  .room-tag{font-size:11px;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:999px;background:rgba(214,178,106,.14);color:var(--gold-2);border:1px solid rgba(214,178,106,.35);white-space:nowrap}
+  .room-tag.hot{background:rgba(198,47,59,.18);color:#ff9aa2;border-color:rgba(198,47,59,.45)}
+  .room-desc{font-size:13px;color:var(--muted);line-height:1.6;margin:8px 0 16px;min-height:42px}
+  .room-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:13px 0;border-top:1px dashed var(--line-strong);border-bottom:1px dashed var(--line-strong)}
+  .room-meta .k{font-size:11.5px;color:var(--muted-2);letter-spacing:.05em}
+  .room-meta .v{font-size:15px;font-weight:700;color:var(--paper);margin-top:2px}
+  .room-meta .v .gold{color:var(--gold-2)}
+  .room-foot{display:flex;align-items:center;justify-content:space-between;margin-top:15px;gap:10px}
+  .room-players{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .room-players .dot{width:6px;height:6px;border-radius:50%;background:#5fd68a}
+  .room-enter{font-size:13.5px;font-weight:800;color:#171106;background:var(--paper);border:0;border-radius:10px;padding:9px 15px;min-height:38px;transition:background .15s ease, transform .1s ease}
+  .room-enter:active{transform:translateY(1px)}
+  .room:hover .room-enter{background:var(--gold-2)}
+  .room.featured{border-color:rgba(214,178,106,.6);background:linear-gradient(180deg,#1a4630,#0f3222)}
+  .heat-row{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:11px;color:var(--muted-2);letter-spacing:.06em}
+  .heat-row .pct{color:var(--gold-2);font-weight:700}
+  .heat{height:5px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}
+  .heat i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold-deep),var(--gold-2))}
+
+  /* games grid */
+  .games{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .game{
+    display:flex;gap:14px;align-items:center;text-align:left;width:100%;
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--text);
+    transition:border-color .15s ease, background .15s ease, transform .15s ease;
+  }
+  .game:hover{border-color:rgba(214,178,106,.5);background:var(--panel-2);transform:translateY(-2px)}
+  .game>span:not(.game-tile):not(.g-meta){flex:1;min-width:0}
+  .game-tile{
+    width:52px;height:52px;flex-shrink:0;border-radius:12px;background:var(--paper);color:var(--ink);
+    display:grid;place-items:center;font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;font-size:23px;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);
+  }
+  .game-tile.dark{background:#1c2420;color:var(--gold-2)}
+  .game-tile.red{background:#f3e3d8;color:var(--red)}
+  .game h3{margin:0;font-size:16px;font-weight:800;color:#fff}
+  .game p{margin:3px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+  .game .g-meta{margin-left:auto;text-align:right;flex-shrink:0}
+  .game .g-meta .n{font-size:13px;font-weight:800;color:var(--gold-2)}
+  .game .g-meta .t{font-size:11px;color:var(--muted-2);margin-top:2px}
+
+  /* two-col: ranking + events */
+  .duo{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;padding-bottom:8px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .panel h3{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-size:19px;font-weight:900;margin:0 0 4px;color:#fff}
+  .panel .sub{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+  .rank-row{display:flex;align-items:center;gap:13px;padding:11px 8px;border-top:1px solid var(--line);border-radius:10px;transition:background .15s ease}
+  .rank-row:hover{background:rgba(255,255,255,.03)}
+  .rank-row:first-of-type{border-top:0}
+  .rank-no{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;font-size:16px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;flex-shrink:0;color:var(--muted)}
+  .rank-no.top{color:var(--gold-2);background:rgba(214,178,106,.13)}
+  .rank-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;color:#0e241a;flex-shrink:0}
+  .rank-name{font-size:14.5px;font-weight:700;color:var(--paper)}
+  .rank-detail{font-size:12px;color:var(--muted);margin-top:1px}
+  .rank-score{margin-left:auto;text-align:right}
+  .rank-score .s{font-size:14.5px;font-weight:800;color:var(--gold-2)}
+  .rank-score .t{font-size:11px;color:var(--muted-2)}
+  .event-item{display:flex;gap:13px;padding:13px 0;border-top:1px solid var(--line)}
+  .event-item:first-of-type{border-top:0;padding-top:2px}
+  .event-date{
+    flex-shrink:0;width:52px;text-align:center;background:rgba(214,178,106,.1);border:1px solid rgba(214,178,106,.3);
+    border-radius:10px;padding:7px 0;color:var(--gold-2);
+  }
+  .event-date .d{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-size:18px;font-weight:900;line-height:1}
+  .event-date .m{font-size:11px;margin-top:3px}
+  .event-item h4{margin:0;font-size:14.5px;font-weight:700;color:var(--paper)}
+  .event-item p{margin:4px 0 0;font-size:12.5px;color:var(--muted);line-height:1.6}
+  .checkin{
+    margin-top:16px;background:linear-gradient(120deg, rgba(214,178,106,.16), rgba(214,178,106,.05));
+    border:1px solid rgba(214,178,106,.4);border-radius:12px;padding:14px 16px;
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  }
+  .checkin .txt{font-size:13.5px;line-height:1.55;color:var(--paper-dim)}
+  .checkin .txt b{color:var(--gold-2)}
+  .checkin .btn{margin-left:auto}
+
+  /* how it works strip */
+  .steps{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;background:var(--panel);
+  }
+  .step{padding:22px 22px 24px;border-left:1px solid var(--line)}
+  .step:first-child{border-left:0}
+  .step .no{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-size:13px;font-weight:900;color:var(--gold-2);letter-spacing:.2em}
+  .step h3{margin:8px 0 6px;font-size:16.5px;font-weight:800;color:#fff}
+  .step p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.7}
+
+  footer{margin-top:60px;border-top:1px solid var(--line);background:#060f0b}
+  .foot-inner{max-width:1180px;margin:0 auto;padding:28px 20px 36px;display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  .foot-inner .l{font-size:13px;color:var(--muted);line-height:1.7}
+  .foot-inner .l b{color:var(--paper-dim)}
+  .foot-links{display:flex;gap:4px;flex-wrap:wrap}
+  .foot-links a{font-size:13px;color:var(--muted);text-decoration:none;padding:8px 10px;min-height:36px;display:inline-flex;align-items:center}
+  .foot-links a:hover{color:var(--text)}
+
+  /* ---------- Board-game showcase (军棋 / 飞行棋) ---------- */
+  #boards{scroll-margin-top:82px}
+  .showcase{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .show-card{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);text-align:left;width:100%;color:var(--text);padding:0;display:block;transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease}
+  .show-card:hover{transform:translateY(-3px);box-shadow:0 18px 36px rgba(0,0,0,.35)}
+  .show-visual{height:172px;position:relative;overflow:hidden}
+  .show-body{padding:20px 22px 22px}
+  .show-body h3{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-size:22px;font-weight:900;margin:0;color:#fff}
+  .show-body p{font-size:13.5px;line-height:1.7;color:var(--muted);margin:8px 0 16px;min-height:46px}
+  .show-tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+  .show-tags span{font-size:11.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line-strong);color:var(--paper-dim);background:rgba(0,0,0,.22)}
+  .show-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .show-players{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .show-players .dot{width:6px;height:6px;border-radius:50%;background:#5fd68a}
+  /* junqi visual: sand board + tiles */
+  .show-junqi{background:linear-gradient(180deg,#232d18,#141c0e)}
+  .show-junqi:hover{border-color:rgba(190,178,106,.6)}
+  .show-junqi .show-visual{background:
+    repeating-linear-gradient(0deg, transparent 0 33px, rgba(60,52,26,.35) 33px 34px),
+    repeating-linear-gradient(90deg, transparent 0 33px, rgba(60,52,26,.35) 33px 34px),
+    linear-gradient(150deg,#e2d2a2,#cbb87f)}
+  .show-junqi .show-visual::after{content:"前线";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:11px;letter-spacing:.6em;color:rgba(90,74,32,.55);font-weight:700;border-top:1px dashed rgba(90,74,32,.5);border-bottom:1px dashed rgba(90,74,32,.5);padding:3px 0}
+  .jq-flag{position:absolute;top:14px;left:18px;background:#a4262c;color:#ffe9b0;font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;font-size:13px;letter-spacing:.14em;padding:7px 12px 7px 14px;border-radius:3px;box-shadow:0 6px 14px rgba(60,30,0,.35);z-index:2}
+  .jq-flag::before{content:"";position:absolute;left:-4px;top:-6px;bottom:-14px;width:3px;background:#6d5320;border-radius:2px}
+  .jq-tiles{position:absolute;right:16px;bottom:14px;display:flex;gap:7px;z-index:2}
+  .jq-tile{width:44px;height:56px;border-radius:6px;background:linear-gradient(165deg,#fffaf0,#eadfc2);color:#a4262c;display:grid;place-items:center;font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;font-size:14px;writing-mode:vertical-rl;letter-spacing:.12em;box-shadow:0 8px 16px rgba(60,40,0,.35), inset 0 0 0 2px rgba(164,38,44,.5)}
+  .jq-tile.back{background:linear-gradient(165deg,#3d4a26,#232d15);color:var(--gold-2);writing-mode:horizontal-tb;font-size:17px;box-shadow:0 8px 16px rgba(60,40,0,.35), inset 0 0 0 2px rgba(238,207,138,.4)}
+  .jq-tile.blue{color:#24507e;box-shadow:0 8px 16px rgba(60,40,0,.35), inset 0 0 0 2px rgba(36,80,126,.5)}
+  /* feixing visual: sky + route + dice */
+  .show-feixing{background:linear-gradient(180deg,#17334d,#0e2233)}
+  .show-feixing:hover{border-color:rgba(126,184,240,.6)}
+  .show-feixing .show-visual{background:linear-gradient(160deg,#bfe0f7,#8fc3ec 55%,#6ea9dd)}
+  .fx-route{position:absolute;inset:0;width:100%;height:100%}
+  .fx-dice{position:absolute;right:18px;bottom:16px;width:56px;height:56px;background:#fff;border-radius:13px;box-shadow:0 10px 20px rgba(20,50,90,.35);display:grid;place-items:center;font-size:38px;color:#1c2f45;line-height:1;transform:rotate(-8deg);z-index:2}
+  .fx-planes{position:absolute;left:18px;top:14px;display:flex;gap:8px;z-index:2}
+  .fx-plane-dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:16px;color:#fff;box-shadow:0 6px 12px rgba(20,50,90,.35);border:2px solid #fff}
+  /* games-grid special tiles */
+  .game-tile.quad{background:conic-gradient(#e14b4b 0 25%, #f2b134 0 50%, #3faf6e 0 75%, #3f7fd1 0 100%);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+  .game-tile.army{background:linear-gradient(160deg,#46582a,#232d15);color:#ffe9b0;box-shadow:inset 0 0 0 2px rgba(238,207,138,.45)}
+  .game.game-wide{grid-column:1 / -1}
+  .game-wide .jq-mini{display:flex;gap:5px;margin-left:6px;flex-shrink:0}
+  .game-wide .jq-mini i{font-style:normal;width:30px;height:38px;border-radius:4px;background:linear-gradient(165deg,#fffaf0,#eadfc2);color:#a4262c;display:grid;place-items:center;font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;font-size:11px;writing-mode:vertical-rl;box-shadow:inset 0 0 0 1.5px rgba(164,38,44,.5)}
+  .game-wide .jq-mini i.back{background:linear-gradient(165deg,#3d4a26,#232d15);color:var(--gold-2);writing-mode:horizontal-tb;font-size:12px;box-shadow:inset 0 0 0 1.5px rgba(238,207,138,.4)}
+
+  /* ---------- Board views (对局页原型) ---------- */
+  .board-view{max-width:1180px;margin:0 auto;padding:22px 20px 54px}
+  .bv-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  .bv-back{background:rgba(255,255,255,.06);border:1px solid var(--line-strong);color:var(--text);border-radius:999px;padding:9px 16px;font-size:13.5px;font-weight:700}
+  .bv-back:hover{background:rgba(255,255,255,.12)}
+  .bv-title{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-size:24px;font-weight:900;color:#fff;margin:0}
+  .bv-sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .bv-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .bv-actions button{background:transparent;border:1px solid var(--line-strong);color:var(--paper-dim);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700}
+  .bv-actions button:hover{background:rgba(255,255,255,.07)}
+  .bv-actions button.danger{color:#ff9aa2;border-color:rgba(198,47,59,.5)}
+  .bv-layout{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+  .bv-side{display:flex;flex-direction:column;gap:14px}
+  .bv-panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+  .bv-panel h4{margin:0 0 12px;font-size:13px;letter-spacing:.12em;color:var(--gold-2);font-weight:800}
+  .bv-player{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:10px;border:1px solid transparent}
+  .bv-player + .bv-player{margin-top:4px}
+  .bv-player.turn{border-color:rgba(214,178,106,.55);background:rgba(214,178,106,.07)}
+  .bv-player .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:13px;color:#10231a;flex-shrink:0}
+  .bv-player .nm{font-size:14px;font-weight:700;color:var(--paper)}
+  .bv-player .dt{font-size:11.5px;color:var(--muted);margin-top:1px}
+  .bv-player .tm{margin-left:auto;font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;font-size:16px;color:var(--muted)}
+  .bv-player.turn .tm{color:var(--gold-2)}
+  .bv-info{font-size:13.5px;line-height:1.75;color:var(--paper-dim);min-height:48px}
+  .bv-info b{color:#fff}
+  .bv-log{list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--muted);line-height:1.65;max-height:168px;overflow-y:auto}
+  .bv-log li{padding:6px 0;border-top:1px dashed var(--line)}
+  .bv-log li:first-child{border-top:0;padding-top:0}
+  .bv-log b{color:var(--paper-dim)}
+  .bv-chat{display:flex;flex-wrap:wrap;gap:7px}
+  .bv-chat button{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--paper-dim);border-radius:999px;padding:7px 12px;font-size:12.5px}
+  .bv-chat button:hover{background:rgba(255,255,255,.11);color:#fff}
+  .bv-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(6,16,12,.72);border:1px solid var(--line);border-radius:12px;padding:11px 16px;font-size:13.5px;color:var(--paper-dim);margin-bottom:14px}
+  .bv-status .live{width:8px;height:8px;border-radius:50%;background:#5fd68a;animation:pulse 1.6s infinite}
+  .bv-status b{color:#fff}
+
+  /* junqi board */
+  .jq-board-wrap{background:linear-gradient(170deg,#2c3a1c,#1a2410);border:1px solid rgba(190,178,106,.4);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+  .jq-board{max-width:430px;margin:0 auto;background:linear-gradient(160deg,#e7d6a6,#d3ba7d);border-radius:10px;padding:12px;box-shadow:inset 0 0 0 3px #8a6f35, inset 0 0 46px rgba(120,90,30,.35);position:relative}
+  .jq-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;position:relative;z-index:1}
+  .jq-cell{aspect-ratio:.82;border:1px solid rgba(96,76,32,.5);border-radius:6px;display:grid;place-items:center;position:relative;background:rgba(255,250,230,.28)}
+  .jq-cell.rail{background:rgba(255,250,230,.5);border-color:rgba(96,76,32,.75)}
+  .jq-cell.camp{background:radial-gradient(circle at 50% 50%, rgba(255,252,238,.95) 0 58%, rgba(214,190,120,.4) 60%);border-radius:50%;border:1.5px dashed rgba(96,76,32,.65);aspect-ratio:.82}
+  .jq-cell.camp .camp-lab{font-size:10px;color:#7a5f22;font-weight:700;letter-spacing:.1em}
+  .jq-cell.frontline{box-shadow:0 3px 0 -1px rgba(164,38,44,.55)}
+  .jq-cell .hq-lab{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:8.5px;color:#7a5f22;letter-spacing:.08em}
+  .jq-piece{width:86%;height:88%;border-radius:5px;background:linear-gradient(165deg,#fffaf0,#e9dcba);color:#a4262c;display:grid;place-items:center;font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;font-size:clamp(11px,2.6vw,15px);writing-mode:vertical-rl;letter-spacing:.1em;box-shadow:0 3px 7px rgba(80,55,0,.35), inset 0 0 0 2px rgba(164,38,44,.55);cursor:pointer;border:0;padding:0}
+  .jq-piece:hover{filter:brightness(1.05)}
+  .jq-piece.sel{box-shadow:0 0 0 3px var(--gold-2), 0 8px 16px rgba(80,55,0,.4);transform:translateY(-3px)}
+  .jq-piece.mine-hint{box-shadow:0 3px 7px rgba(80,55,0,.35), inset 0 0 0 2px rgba(164,38,44,.55), 0 0 0 2px rgba(214,178,106,.0)}
+  .jq-piece.opp{background:linear-gradient(165deg,#43512b,#242e14);color:var(--gold-2);writing-mode:horizontal-tb;font-size:15px;box-shadow:0 3px 7px rgba(80,55,0,.35), inset 0 0 0 2px rgba(238,207,138,.45);cursor:pointer}
+  .jq-cell.target{outline:2px solid rgba(23,114,69,.75);outline-offset:-2px;background:rgba(95,214,138,.3);cursor:pointer}
+  .jq-mid{display:flex;align-items:center;gap:10px;margin:7px 2px;color:#6d5320;font-size:11px;letter-spacing:.34em;font-weight:700}
+  .jq-mid::before,.jq-mid::after{content:"";flex:1;border-top:2px dashed rgba(164,38,44,.5)}
+  .jq-legend{display:flex;flex-wrap:wrap;gap:7px 16px;justify-content:center;margin-top:14px;font-size:12px;color:#cdbf92}
+  .jq-legend b{color:var(--gold-2)}
+
+  /* feixing board */
+  .fx-board-wrap{background:linear-gradient(170deg,#274b6b,#152c42);border:1px solid rgba(126,184,240,.4);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+  .fx-board{max-width:560px;margin:0 auto;background:#fdf8ec;border-radius:12px;padding:8px;box-shadow:inset 0 0 0 3px #33506e, 0 14px 30px rgba(0,0,0,.3)}
+  .fx-grid{display:grid;grid-template-columns:repeat(15,1fr);gap:1.5px;background:#c9d4de;padding:1.5px;border-radius:6px}
+  .fx-cell{aspect-ratio:1;border-radius:2px;background:#fdf8ec;position:relative;display:grid;place-items:center}
+  .fx-cell.base-r{background:#f3b7b7}.fx-cell.base-g{background:#b5dfc2}.fx-cell.base-y{background:#f7df9f}.fx-cell.base-b{background:#b3cdf2}
+  .fx-cell.yard{background:#fff}
+  .fx-cell.home-r{background:#f6caca}.fx-cell.home-g{background:#c2e8cd}.fx-cell.home-y{background:#fbe9b7}.fx-cell.home-b{background:#c3d9f7}
+  .fx-cell.start-r{background:#e14b4b}.fx-cell.start-g{background:#3faf6e}.fx-cell.start-y{background:#f2b134}.fx-cell.start-b{background:#3f7fd1}
+  .fx-cell.safe::after{content:"✦";font-size:9px;color:rgba(30,50,70,.5);position:absolute;inset:0;display:grid;place-items:center}
+  .fx-cell.center{background:conic-gradient(from 45deg,#e14b4b 0 25%,#f2b134 0 50%,#3f7fd1 0 50%,#3f7fd1 75%,#3faf6e 0)}
+  .fx-cell.center-side{background:#efe3c2}
+  .fx-cell.center .fin{font-size:8px;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.05em}
+  .fx-plane{width:88%;height:88%;border-radius:50%;display:grid;place-items:center;font-size:clamp(9px,2vw,14px);color:#fff;border:1.5px solid #fff;box-shadow:0 2px 5px rgba(20,40,70,.4);position:relative;z-index:2;line-height:1}
+  .fx-plane.pr{background:#e14b4b}.fx-plane.pg{background:#3faf6e}.fx-plane.py{background:#e9a90c}.fx-plane.pb{background:#3f7fd1}
+  .fx-plane.me{box-shadow:0 0 0 2.5px var(--gold-2), 0 2px 5px rgba(20,40,70,.4)}
+  .fx-dicebox{display:flex;align-items:center;gap:16px}
+  .fx-diceface{width:74px;height:74px;flex-shrink:0;background:#fff;border-radius:16px;display:grid;place-items:center;font-size:56px;color:#1c2f45;line-height:1;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+  .fx-diceface.rolling{animation:diceShake .12s linear infinite}
+  @keyframes diceShake{0%{transform:rotate(-7deg)}50%{transform:rotate(6deg) translateY(-2px)}100%{transform:rotate(-4deg)}}
+  .fx-roll{flex:1}
+  .fx-roll .btn{width:100%;padding:12px}
+  .fx-roll p{margin:8px 0 0;font-size:12.5px;color:var(--muted);line-height:1.6;min-height:20px}
+  @media (max-width:1020px){
+    .bv-layout{grid-template-columns:1fr}
+    .bv-board-order{order:-1}
+  }
+  @media (max-width:760px){
+    .showcase{grid-template-columns:1fr}
+    .board-view{padding:16px 14px 44px}
+    .jq-board-wrap,.fx-board-wrap{padding:12px}
+    .bv-actions{margin-left:0}
+  }
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:80;background:rgba(3,8,6,.72);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;padding:18px;
+  }
+  .overlay.open{display:flex;animation:fadeIn .18s ease}
+  .overlay.open .modal{animation:pop .24s cubic-bezier(.2,.8,.3,1)}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+  .modal{
+    width:100%;max-width:min(400px, calc(100vw - 36px));background:#0d2b1f;border:1px solid var(--line-strong);border-radius:20px;
+    box-shadow:var(--shadow);overflow:hidden;max-height:92vh;overflow-y:auto;
+  }
+  .modal-head{
+    padding:24px 26px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  }
+  .modal-head h3{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-size:22px;font-weight:900;margin:0;color:#fff}
+  .modal-head p{margin:6px 0 0;font-size:13px;color:var(--muted);line-height:1.6}
+  .modal-x{
+    background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--text);border-radius:50%;
+    width:36px;height:36px;font-size:16px;line-height:1;flex-shrink:0;
+  }
+  .tabs{display:flex;gap:6px;margin:18px 26px 0;background:rgba(0,0,0,.3);border-radius:11px;padding:4px}
+  .tabs button{
+    flex:1;border:0;background:transparent;color:var(--muted);font-size:14px;font-weight:700;border-radius:8px;padding:8px;min-height:38px;
+  }
+  .tabs button.on{background:var(--paper);color:var(--ink)}
+  .form{padding:18px 26px 26px;display:flex;flex-direction:column;gap:13px}
+  .field label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;letter-spacing:.05em}
+  .field input{
+    width:100%;background:#07120d;border:1px solid var(--line-strong);border-radius:11px;color:#fff;
+    font-size:15px;padding:11px 13px;font-family:inherit;
+  }
+  .field input:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
+  .form .btn{width:100%;padding:12px;font-size:15px;border-radius:12px}
+  .form .fine{font-size:12px;color:var(--muted-2);text-align:center;line-height:1.6;margin:0}
+  .form .err{display:none;font-size:12.5px;color:#ff9aa2;background:rgba(198,47,59,.14);border:1px solid rgba(198,47,59,.4);border-radius:9px;padding:9px 12px}
+  .form .err.show{display:block}
+
+  /* matching modal */
+  .match-modal{max-width:min(420px, calc(100vw - 36px));text-align:center;padding:30px 28px 28px}
+  .match-modal p{overflow-wrap:anywhere}
+  .match-avatars{display:flex;justify-content:center;align-items:center;gap:0;margin:8px 0 18px}
+  .m-av{
+    width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:19px;color:#0e241a;
+    border:3px solid #0d2b1f;margin:0 -7px;position:relative;
+  }
+  .m-av.me{background:var(--gold-2);z-index:2}
+  .m-av.wait{background:#33584a;color:#bcd6c6;font-size:22px}
+  .match-modal h3{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-size:21px;font-weight:900;margin:0 0 8px;color:#fff}
+  .match-modal p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.7}
+  .match-status{font-size:14px;font-weight:700;color:var(--gold-2);margin:16px 0 4px;min-height:21px}
+  .match-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;margin:12px 0 20px}
+  .match-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-deep),var(--gold-2));border-radius:99px;transition:width .3s ease}
+  .match-actions{display:flex;gap:10px;justify-content:center}
+  .pulse-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5fd68a;margin-right:7px;animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    *{animation:none !important;transition:none !important}
+  }
+
+  /* ---------- Lobby motion ---------- */
+  @keyframes riseIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+  .hero-eyebrow{animation:riseIn .55s ease backwards}
+  .hero-title{animation:riseIn .65s .07s ease backwards}
+  .hero-lead{animation:riseIn .65s .14s ease backwards}
+  .hero-cta{animation:riseIn .65s .21s ease backwards}
+  .hero-note{animation:riseIn .65s .28s ease backwards}
+  .stats-bar{animation:riseIn .7s .3s ease backwards}
+  @keyframes dealIn{from{opacity:0;translate:0 84px}to{opacity:1;translate:0 0}}
+  /* 打开首页时牌扇展开：10 / Q / K / A / 大王先叠成一摞落下，再依次向外扇开到展开位（70% 处略过冲再回落） */
+  @keyframes unfold1{0%{transform:rotate(0deg) translateY(26px)}70%{transform:rotate(-39deg) translateY(10px)}100%{transform:rotate(-36deg) translateY(12px)}}
+  @keyframes unfold2{0%{transform:rotate(0deg) translateY(26px)}70%{transform:rotate(-20deg) translateY(-2px)}100%{transform:rotate(-18deg) translateY(0)}}
+  @keyframes unfold3{0%{transform:rotate(0deg) translateY(26px)}70%{transform:rotate(0deg) translateY(-7px)}100%{transform:rotate(0deg) translateY(-4px)}}
+  @keyframes unfold4{0%{transform:rotate(0deg) translateY(26px)}70%{transform:rotate(20deg) translateY(-2px)}100%{transform:rotate(18deg) translateY(0)}}
+  @keyframes unfold5{0%{transform:rotate(0deg) translateY(26px)}70%{transform:rotate(39deg) translateY(10px)}100%{transform:rotate(36deg) translateY(12px)}}
+  .pcard{animation:dealIn .65s cubic-bezier(.2,.8,.3,1) backwards}
+  .pcard.c1{animation:dealIn .65s cubic-bezier(.2,.8,.3,1) backwards, unfold1 1.05s cubic-bezier(.22,.9,.3,1) .05s backwards}
+  .pcard.c2{animation:dealIn .65s cubic-bezier(.2,.8,.3,1) .1s backwards, unfold2 1.05s cubic-bezier(.22,.9,.3,1) .15s backwards}
+  .pcard.c3{animation:dealIn .65s cubic-bezier(.2,.8,.3,1) .2s backwards, unfold3 1.05s cubic-bezier(.22,.9,.3,1) .25s backwards}
+  .pcard.c4{animation:dealIn .65s cubic-bezier(.2,.8,.3,1) .3s backwards, unfold4 1.05s cubic-bezier(.22,.9,.3,1) .35s backwards}
+  .pcard.joker{animation:dealIn .65s cubic-bezier(.2,.8,.3,1) .42s backwards, unfold5 1.05s cubic-bezier(.22,.9,.3,1) .47s backwards}
+  @keyframes chipFloat{from{transform:translateY(0)}to{transform:translateY(-6px)}}
+  .fan-chip{animation:riseIn .7s ease .55s backwards, chipFloat 4.5s ease-in-out 1.4s infinite alternate}
+  .fan-chip.br{animation-delay:.7s, 2.2s}
+  .btn-match{animation-duration:3.6s}
+  .btn-match .main{white-space:nowrap}
+  /* scroll reveal (JS adds .rv, then .in when visible) */
+  .rv{transition:transform .6s cubic-bezier(.2,.8,.3,1)}
+  .rv:not(.in){transform:translateY(18px)}
+  .heat i{transition:width 1.1s cubic-bezier(.2,.8,.3,1) .2s}
+  /* showcase motion: 军旗 / 棋子 / 航线 / 骰子 / 飞机 */
+  .jq-flag{transform-origin:0 50%;animation:flagWave 3s ease-in-out infinite}
+  @keyframes flagWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-2.4deg)}}
+  .jq-tile{animation:tileFloat 3.6s ease-in-out infinite}
+  .jq-tiles .jq-tile:nth-child(2){animation-delay:.4s}
+  .jq-tiles .jq-tile:nth-child(3){animation-delay:.8s}
+  @keyframes tileFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  .fx-route path{animation:dashMarch 1.3s linear infinite}
+  @keyframes dashMarch{to{stroke-dashoffset:-34}}
+  .fx-dice{animation:diceRock 3.2s ease-in-out infinite}
+  @keyframes diceRock{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(-2deg) translateY(-4px)}}
+  .fx-plane-dot{animation:planeBob 2.8s ease-in-out infinite}
+  .fx-planes .fx-plane-dot:nth-child(2){animation-delay:.35s}
+  .fx-planes .fx-plane-dot:nth-child(3){animation-delay:.7s}
+  .fx-planes .fx-plane-dot:nth-child(4){animation-delay:1.05s}
+  @keyframes planeBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  /* hover micro-motion */
+  .game-tile{transition:transform .25s ease}
+  .game:hover .game-tile{transform:translateY(-3px) rotate(-4deg) scale(1.07)}
+  .rank-row{transition:background .15s ease, transform .2s ease}
+  .rank-row:hover{transform:translateX(4px)}
+  .brand-mark{transition:transform .3s ease}
+  .brand:hover .brand-mark{transform:rotate(3deg) scale(1.05)}
+  .m-av.me{animation:avPulse 1.8s ease-in-out infinite}
+  @keyframes avPulse{0%,100%{box-shadow:0 0 0 0 rgba(238,207,138,.45)}50%{box-shadow:0 0 0 7px rgba(238,207,138,0)}}
+  .beans-chip.pop .coin{animation:coinSpin .6s ease}
+  @keyframes coinSpin{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+
+  /* ---------- Lobby motion v2: 更多动画 ---------- */
+  /* 首屏氛围：暖光缓慢漂移 + 标题金字下划线展开 + 牌扇整体轻摆 */
+  .hero::after{
+    content:"";position:absolute;inset:-12% -6%;pointer-events:none;
+    background:radial-gradient(620px 320px at 28% 18%, rgba(238,207,138,.08), transparent 62%),
+               radial-gradient(520px 300px at 82% 78%, rgba(95,214,138,.05), transparent 60%);
+    animation:ambientDrift 11s ease-in-out infinite alternate;
+  }
+  @keyframes ambientDrift{from{transform:translate(-14px,-6px)}to{transform:translate(18px,10px)}}
+  .hero-inner,.hero .stats{z-index:1}
+  h1.hero-title em{position:relative}
+  h1.hero-title em::after{
+    content:"";position:absolute;left:1px;right:1px;bottom:3px;height:3px;border-radius:2px;background:var(--gold);
+    transform-origin:0 50%;animation:lineDraw .7s cubic-bezier(.2,.8,.3,1) .85s backwards;
+  }
+  @keyframes lineDraw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .fan{animation:fanBob 6.5s ease-in-out infinite alternate}
+  @keyframes fanBob{from{translate:0 0;rotate:-.8deg}to{translate:0 -7px;rotate:.9deg}}
+  .pcard.joker{animation:dealIn .65s cubic-bezier(.2,.8,.3,1) .42s backwards, unfold5 1.05s cubic-bezier(.22,.9,.3,1) .47s backwards, jokerGlow 2.8s ease-in-out 1.9s infinite alternate}
+  @keyframes jokerGlow{
+    from{box-shadow:0 16px 30px rgba(0,0,0,.45), 0 0 0 0 rgba(238,207,138,0), inset 0 0 0 1px rgba(0,0,0,.08)}
+    to{box-shadow:0 16px 30px rgba(0,0,0,.45), 0 0 26px 3px rgba(238,207,138,.38), inset 0 0 0 1px rgba(0,0,0,.08)}
+  }
+  .fan-chip .timer-ring{animation:ringBeat 1.6s ease-in-out infinite}
+  @keyframes ringBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+  .fan-table{animation:tableGlow 5.5s ease-in-out infinite alternate}
+  @keyframes tableGlow{
+    from{box-shadow:0 0 0 3px rgba(214,178,106,.3), 0 30px 60px rgba(0,0,0,.5), inset 0 0 80px rgba(0,0,0,.45)}
+    to{box-shadow:0 0 0 3px rgba(214,178,106,.5), 0 30px 64px rgba(0,0,0,.5), inset 0 0 92px rgba(0,0,0,.4)}
+  }
+  /* 金色微粒（JS 生成，仅装饰） */
+  .dust{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .dust i{
+    position:absolute;bottom:-12px;border-radius:50%;opacity:0;
+    background:radial-gradient(circle at 38% 35%, #f7e2a0, rgba(214,178,106,.55) 60%, transparent 72%);
+    animation:dustRise linear infinite;
+  }
+  @keyframes dustRise{
+    0%{transform:translate3d(0,0,0);opacity:0}
+    12%{opacity:.75}
+    55%{transform:translate3d(14px,-46vh,0)}
+    88%{opacity:.4}
+    100%{transform:translate3d(-8px,-88vh,0);opacity:0}
+  }
+  /* 顶栏：导航下划线滑入、豆子芯片呼吸光晕 */
+  .nav a{position:relative}
+  .nav a::after{
+    content:"";position:absolute;left:13px;right:13px;bottom:5px;height:2px;border-radius:2px;background:var(--gold-2);
+    transform:scaleX(0);transform-origin:0 50%;transition:transform .28s ease;
+  }
+  .nav a:hover::after{transform:scaleX(1)}
+  .nav a.active::after{background:#171106;transform:scaleX(1)}
+  .beans-chip.show{animation:chipGlow 3.2s ease-in-out infinite alternate}
+  @keyframes chipGlow{from{box-shadow:0 0 0 0 rgba(214,178,106,0)}to{box-shadow:0 0 14px 1px rgba(214,178,106,.35)}}
+  /* 金色按钮流光已改为背景层动画（见 .btn-gold 的 background-image + goldSheen），不再用溢出的伪元素 */
+  /* 数据条：hover 暖色底 + 在线人数跳动时的小脉冲 */
+  .stat{transition:background .25s ease}
+  .stat:hover{background:rgba(238,207,138,.05)}
+  .stat .num.tick{animation:numTick .45s ease}
+  @keyframes numTick{0%{transform:scale(1)}40%{transform:scale(1.13)}100%{transform:scale(1)}}
+  /* 场次卡：hover 扫光、热度条反光、最热标签脉冲、在线点呼吸 */
+  .room::before{
+    content:"";position:absolute;top:0;bottom:0;left:0;width:44%;z-index:1;pointer-events:none;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.08),transparent);
+    transform:translateX(-240%) skewX(-16deg);transition:transform .8s ease;
+  }
+  .room:hover::before{transform:translateX(320%) skewX(-16deg)}
+  .room.featured{animation:featuredGlow 3.4s ease-in-out infinite alternate}
+  @keyframes featuredGlow{
+    from{box-shadow:0 0 0 0 rgba(214,178,106,0)}
+    to{box-shadow:0 10px 30px rgba(0,0,0,.3), 0 0 22px 1px rgba(214,178,106,.28)}
+  }
+  .heat i{position:relative;overflow:hidden}
+  .heat i::after{
+    content:"";position:absolute;top:0;bottom:0;left:0;width:38%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);
+    animation:heatShine 2.9s ease-in-out infinite;
+  }
+  @keyframes heatShine{0%,55%{transform:translateX(-110%)}95%,100%{transform:translateX(300%)}}
+  .room-tag.hot{animation:tagPulse 1.9s ease-in-out infinite}
+  @keyframes tagPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+  .room-players .dot,.show-players .dot{animation:pulse 1.7s ease-in-out infinite}
+  .room-enter{transition:background .15s ease, transform .25s cubic-bezier(.34,1.56,.64,1)}
+  .room:hover .room-enter{transform:translateX(3px)}
+  /* 福利标签随卡片浮现逐个弹入 */
+  @keyframes tagPop{from{opacity:0;transform:scale(.55) translateY(6px)}to{opacity:1;transform:none}}
+  /* 棋盘专区：军棋沙盘扫光、飞行棋云层漂移 + 标签弹入 */
+  .show-junqi .show-visual::before{
+    content:"";position:absolute;top:0;bottom:0;left:0;width:30%;z-index:1;pointer-events:none;
+    background:linear-gradient(100deg,transparent,rgba(255,252,230,.35),transparent);
+    animation:scanSweep 5.2s ease-in-out infinite;
+  }
+  @keyframes scanSweep{0%,58%{transform:translateX(-130%) skewX(-14deg)}92%,100%{transform:translateX(460%) skewX(-14deg)}}
+  .show-feixing .show-visual::before{
+    content:"";position:absolute;top:12%;left:-12%;width:46%;height:34%;pointer-events:none;
+    background:radial-gradient(closest-side, rgba(255,255,255,.5), transparent);
+    animation:cloudDrift 9s ease-in-out infinite alternate;
+  }
+  @keyframes cloudDrift{from{transform:translateX(0)}to{transform:translateX(120%)}}
+  .show-card.in .show-tags span{animation:tagPop .5s cubic-bezier(.34,1.56,.64,1) backwards}
+  .show-card.in .show-tags span:nth-child(2){animation-delay:.08s}
+  .show-card.in .show-tags span:nth-child(3){animation-delay:.16s}
+  .show-card.in .show-tags span:nth-child(4){animation-delay:.24s}
+  /* 更多游戏：卡片 hover 扫光、图标回弹更弹 */
+  .game{position:relative;overflow:hidden}
+  .game::after{
+    content:"";position:absolute;top:0;bottom:0;left:0;width:40%;pointer-events:none;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.07),transparent);
+    transform:translateX(-260%) skewX(-16deg);transition:transform .75s ease;
+  }
+  .game:hover::after{transform:translateX(340%) skewX(-16deg)}
+  .game-tile{transition-timing-function:cubic-bezier(.34,1.56,.64,1)}
+  /* 排行榜：整行随面板浮现逐行滑入、冠军行金色流光 + 名次徽章呼吸 */
+  .panel.in .rank-row,.panel.in .event-item{animation:rowIn .55s cubic-bezier(.2,.8,.3,1) backwards}
+  .panel.in .rank-row:nth-of-type(3),.panel.in .event-item:nth-of-type(3){animation-delay:.1s}
+  .panel.in .rank-row:nth-of-type(4),.panel.in .event-item:nth-of-type(4){animation-delay:.18s}
+  .panel.in .rank-row:nth-of-type(5){animation-delay:.26s}
+  .panel.in .rank-row:nth-of-type(6){animation-delay:.34s}
+  .panel.in .rank-row:nth-of-type(7){animation-delay:.42s}
+  @keyframes rowIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+  .rank-row.champ{position:relative;overflow:hidden}
+  .rank-row.champ::after{
+    content:"";position:absolute;top:0;bottom:0;left:0;width:36%;pointer-events:none;
+    background:linear-gradient(100deg,transparent,rgba(238,207,138,.13),transparent);
+    animation:scanSweep 4.6s ease-in-out infinite;
+  }
+  .rank-row.champ .rank-no{animation:avPulse 2.1s ease-in-out infinite}
+  .event-date{transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+  .event-item:hover .event-date{transform:translateY(-3px) rotate(-3deg)}
+  /* 签到按钮：呼吸光圈吸引点击 */
+  #checkinBtn{animation:btnPulse 2.3s ease-in-out infinite}
+  @keyframes btnPulse{0%,100%{box-shadow:0 0 0 0 rgba(238,207,138,.45)}55%{box-shadow:0 0 0 8px rgba(238,207,138,0)}}
+  #checkinBtn:disabled{animation:none}
+  /* 三步开局：hover 抬起 */
+  .step{transition:transform .25s ease, background .25s ease}
+  .step:hover{transform:translateY(-4px);background:var(--panel-2)}
+  /* 弹窗：匹配进度条纹流动、等待头像弹跳 */
+  .match-bar i{
+    background:linear-gradient(90deg,var(--gold-deep),var(--gold-2)),
+               repeating-linear-gradient(45deg, rgba(255,255,255,.22) 0 10px, transparent 10px 20px);
+    background-blend-mode:overlay;animation:stripesMove .7s linear infinite;
+  }
+  @keyframes stripesMove{to{background-position:0 0, 28px 0}}
+  .m-av.wait{animation:waitBounce 1.15s ease-in-out infinite}
+  #mAv2{animation-delay:.28s}
+  @keyframes waitBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+  /* toast */
+  .toasts{position:fixed;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:9px;align-items:center;width:min(92vw,440px)}
+  .toast{
+    background:#f3ecd9;color:#1c241e;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:600;
+    box-shadow:0 14px 34px rgba(0,0,0,.45);display:flex;gap:9px;align-items:center;max-width:100%;text-align:center;
+    animation:toastIn .25s ease;
+  }
+  .toast .tick{color:#177245;font-weight:900}
+  @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:1020px){
+    .rooms{grid-template-columns:repeat(2,1fr)}
+    .games{grid-template-columns:repeat(2,1fr)}
+    .hero-inner{grid-template-columns:1fr;padding-top:40px}
+    .fan-wrap{min-height:300px;margin-top:26px}
+    .fan-table{width:400px;height:400px;bottom:-30px;border-width:10px}
+    .fan-chip.tl{left:2px}.fan-chip.br{right:2px}
+  }
+  @media (max-width:760px){
+    .nav{display:none}
+    .brand-sub{display:none !important}
+    .brand-name{font-size:16px}
+    .brand-mark{width:32px;height:32px;font-size:17px}
+    .top-actions{gap:7px}
+    .beans-chip{padding:5px 9px 5px 6px;font-size:12px}
+    .user-chip{padding:4px}
+    .user-chip #userName{display:none}
+    #logoutBtn{padding:7px 11px;font-size:12px}
+    .stats-bar{grid-template-columns:repeat(2,1fr)}
+    .stat{border-left:0;border-top:1px solid var(--line)}
+    .stat:nth-child(-n+2){border-top:0}
+    .stat:nth-child(even){border-left:1px solid var(--line)}
+    .duo{grid-template-columns:1fr}
+    .steps{grid-template-columns:1fr}
+    .step{border-left:0;border-top:1px solid var(--line)}
+    .step:first-child{border-top:0}
+    section.block{padding-top:42px}
+    .hero-cta{flex-direction:column;align-items:stretch}
+    .hero-cta .btn{flex:1}
+    .btn-match{justify-content:center}
+  }
+  @media (max-width:520px){
+    .topbar-inner{gap:8px}
+    .top-actions{gap:6px}
+    .top-actions .btn-sm{padding:6px 10px;font-size:12px}
+    .rooms{grid-template-columns:1fr}
+    .games{grid-template-columns:1fr}
+    .fan{transform:scale(.86)}
+    .fan-wrap{min-height:262px;margin-top:34px}
+    .fan-table{width:320px;height:320px;bottom:-24px;border-width:8px}
+    .fan-table::before{font-size:29px;top:13%}
+    .fan-table::after{inset:16px}
+    .fan-chip.br{display:none}
+    .topbar-inner{padding:0 14px;gap:10px}
+    .wrap,.stats{padding-left:14px;padding-right:14px}
+    .hero-inner{padding-left:14px;padding-right:14px}
+  }
+  /* ---------- Layout v2: 大厅控制台排版（主栏 + 右侧栏） ---------- */
+  .topbar-inner,.hero-inner,.stats,.wrap,.foot-inner{max-width:1240px}
+  /* 首屏：文案略窄、牌扇略宽，数据条改为独立悬浮卡，不再贴底拼接 */
+  .hero-inner{grid-template-columns:.94fr 1.06fr;padding-top:46px}
+  .stats{margin-top:26px;padding-bottom:38px}
+  .stats-bar{border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 38px rgba(0,0,0,.38)}
+  /* 主区域：左主栏（场次 / 棋盘 / 游戏）+ 右侧栏（排行榜与活动） */
+  main.wrap{display:grid;grid-template-columns:minmax(0,1fr) 368px;gap:4px 28px;align-items:start}
+  main.wrap > section.block{padding-top:44px}
+  #rooms{grid-column:1;grid-row:1}
+  #boards{grid-column:1;grid-row:2}
+  #games{grid-column:1;grid-row:3}
+  #rank{grid-column:2;grid-row:1 / span 2}
+  main.wrap > section.block:not([id]){grid-column:1 / -1;grid-row:4}
+  /* 章节标题：金色竖线 + 底部分隔线，和旧版留白标题拉开区别 */
+  .sec-head{border-bottom:1px solid var(--line);padding-bottom:14px}
+  .sec-head h2{border-left:4px solid var(--gold);padding-left:12px}
+  /* 主栏里场次改 2×2，卡片更宽、信息更舒展 */
+  .rooms{grid-template-columns:repeat(2,1fr)}
+  .room-desc{min-height:0}
+  /* 棋盘专区改单列横向卡：左图右文 */
+  .showcase{grid-template-columns:1fr}
+  .show-card{display:grid;grid-template-columns:252px minmax(0,1fr)}
+  .show-visual{height:auto;min-height:196px}
+  .show-body{display:flex;flex-direction:column}
+  .show-body p{min-height:0}
+  .show-foot{margin-top:auto}
+  /* 主栏游戏入口改 2 列 */
+  .games{grid-template-columns:repeat(2,1fr)}
+  /* 侧栏里排行榜与活动上下叠放 */
+  .duo{grid-template-columns:1fr}
+  @media (max-width:1080px){
+    main.wrap{grid-template-columns:1fr}
+    main.wrap > section.block{grid-column:1 !important;grid-row:auto !important}
+    .hero-inner{grid-template-columns:1fr}
+    .duo{grid-template-columns:1.15fr .85fr}
+    .showcase{grid-template-columns:1fr 1fr}
+    .show-card{display:block}
+    .show-visual{height:172px;min-height:0}
+    .show-body p{min-height:46px}
+    .show-foot{margin-top:0}
+  }
+  @media (max-width:760px){
+    .duo{grid-template-columns:1fr}
+    .showcase{grid-template-columns:1fr}
+    .stats{padding-bottom:26px}
+  }
+
+  /* ---------- 原站补齐：模式卡 / 分类页签 / 自建房表单 / 排行榜弹窗 / 24点 / 入口页 ---------- */
+  .top-live{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--paper-dim);border:1px solid var(--line);border-radius:999px;padding:7px 12px;background:rgba(255,255,255,.04);white-space:nowrap}
+  .top-live .dot{width:7px;height:7px;border-radius:50%;background:#5fd68a;animation:pulse 1.7s infinite}
+  .top-live b{color:#fff;font-variant-numeric:tabular-nums}
+  .hero-feats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+  .hero-feats span{font-size:12.5px;font-weight:700;color:var(--gold-2);border:1px solid rgba(214,178,106,.4);background:rgba(0,0,0,.22);border-radius:999px;padding:6px 12px}
+  .mode-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px;max-width:560px}
+  .mode-card{text-align:left;background:rgba(6,16,12,.72);border:1px solid var(--line-strong);border-radius:14px;padding:15px 17px;color:var(--text);transition:border-color .15s ease,transform .15s ease;width:100%}
+  .mode-card:hover{border-color:rgba(214,178,106,.6);transform:translateY(-2px)}
+  .mode-card h3{margin:0;font-size:16px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+  .mode-card h3 .need{font-size:11px;font-weight:700;color:#171106;background:var(--gold-2);border-radius:999px;padding:3px 8px}
+  .mode-card h3 .free{font-size:11px;font-weight:700;color:#0e241a;background:#5fd68a;border-radius:999px;padding:3px 8px}
+  .mode-card p{margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.6}
+  .cat-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .cat-tabs a,.cat-tabs button{font-size:13px;font-weight:700;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 15px;text-decoration:none;min-height:36px;display:inline-flex;align-items:center;cursor:pointer;font-family:inherit}
+  .cat-tabs a:hover,.cat-tabs button:hover{color:var(--text);border-color:rgba(214,178,106,.5)}
+  .cat-tabs .on{color:#171106;background:var(--gold);border-color:var(--gold)}
+  .games-cat{grid-column:1 / -1;font-size:12.5px;font-weight:800;letter-spacing:.14em;color:var(--gold-2);margin:8px 0 -2px;display:flex;align-items:center;gap:10px}
+  .games-cat::after{content:"";flex:1;border-top:1px dashed var(--line-strong)}
+  .games-cat:first-child{margin-top:0}
+  /* 自建房大厅表单 */
+  .hall{margin-top:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:22px}
+  .hall h3{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-size:19px;font-weight:900;margin:0 0 4px;color:#fff}
+  .hall .sub{font-size:12.5px;color:var(--muted);margin-bottom:16px}
+  .hall-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 26px}
+  .f-field label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px;letter-spacing:.05em}
+  .f-field label .only{color:var(--gold-2);font-weight:500}
+  .chip-row{display:flex;flex-wrap:wrap;gap:7px}
+  .chip-row button{border:1px solid var(--line-strong);background:rgba(0,0,0,.25);color:var(--paper-dim);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;min-height:36px}
+  .chip-row button.on{background:var(--paper);color:var(--ink);border-color:var(--paper);font-weight:800}
+  .f-input{width:100%;background:#07120d;border:1px solid var(--line-strong);border-radius:11px;color:#fff;font-size:14.5px;padding:10px 13px;font-family:inherit}
+  .f-input:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
+  .f-rowflex{display:flex;gap:9px}
+  .f-rowflex .f-input{flex:1;min-width:0}
+  .switch-row{display:flex;align-items:center;gap:11px;font-size:13.5px;color:var(--paper-dim)}
+  .switch-vis{width:44px;height:24px;border-radius:99px;background:var(--gold);position:relative;flex-shrink:0}
+  .switch-vis::after{content:"";position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+  .rules-box{margin-top:18px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.22)}
+  .rules-box summary{cursor:pointer;padding:13px 16px;font-size:14px;font-weight:800;color:var(--paper);list-style:none;min-height:44px;display:flex;align-items:center}
+  .rules-box summary::-webkit-details-marker{display:none}
+  .rules-box summary::after{content:"▾";margin-left:auto;color:var(--gold-2)}
+  .rules-box[open ] summary::after{content:"▴"}
+  .rules-body{padding:2px 16px 15px;font-size:13px;line-height:1.75;color:var(--muted)}
+  .rules-body b{color:var(--paper-dim)}
+  .rules-body p{margin:0 0 9px}
+  .hall-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  /* 排行榜弹窗表格 */
+  .rank-modal{max-width:min(560px,calc(100vw - 36px))}
+  .rank-table{width:100%;border-collapse:collapse;font-size:13.5px}
+  .rank-table th{font-size:11.5px;letter-spacing:.08em;color:var(--muted);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line-strong)}
+  .rank-table td{padding:9px 10px;border-bottom:1px solid var(--line);color:var(--paper-dim)}
+  .rank-table td:first-child{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;color:var(--muted)}
+  .rank-table tr.top3 td:first-child{color:var(--gold-2)}
+  .rank-table td.beans{color:var(--gold-2);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  .rank-table th:last-child{text-align:right}
+  .rank-scroll{max-height:52vh;overflow-y:auto;padding:0 6px 6px}
+  .rank-panel-cols{display:flex;gap:14px;font-size:11.5px;color:var(--muted-2)}
+  /* 24 点 */
+  .p24-cards{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:8px 0 4px}
+  .p24-card{position:relative;left:auto;bottom:auto;margin:0;animation:none;width:86px;height:120px;border-radius:11px;background:linear-gradient(160deg,#fffdf6,var(--paper) 70%);color:var(--black-suit);box-shadow:0 12px 24px rgba(0,0,0,.4), inset 0 0 0 1px rgba(0,0,0,.08);padding:9px 11px;position:relative}
+  .p24-card.red{color:var(--red)}
+  .p24-card .rank{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-weight:900;font-size:23px;line-height:1}
+  .p24-card .suit{font-size:18px}
+  .p24-card .big{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;opacity:.92}
+  .p24-ops{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .p24-ops button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(255,255,255,.05);color:#fff;font-size:20px;font-weight:800}
+  .p24-ops button:hover{background:rgba(214,178,106,.18);border-color:rgba(214,178,106,.6)}
+  .p24-expr{background:#07120d;border:1px dashed var(--line-strong);border-radius:12px;padding:13px 16px;text-align:center;font-size:17px;letter-spacing:.14em;color:var(--paper-dim);min-height:52px;display:flex;align-items:center;justify-content:center}
+  .p24-stats{display:flex;gap:10px;flex-wrap:wrap}
+  .p24-stats span{background:rgba(6,16,12,.72);border:1px solid var(--line);border-radius:10px;padding:8px 13px;font-size:13px;color:var(--muted)}
+  .p24-stats b{color:var(--gold-2);font-variant-numeric:tabular-nums}
+  /* 通用游戏入口页 */
+  .entry-card{max-width:520px;margin:26px auto 0;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px}
+  .entry-card h3{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;font-size:21px;font-weight:900;margin:0 0 6px;color:#fff}
+  .entry-card .sub{font-size:13px;color:var(--muted);line-height:1.65;margin-bottom:18px}
+  .remember-row{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--paper-dim);line-height:1.55;cursor:pointer;user-select:none}
+  .remember-box{width:19px;height:19px;flex-shrink:0;border-radius:5px;border:1.5px solid var(--gold);background:rgba(214,178,106,.16);display:grid;place-items:center;color:var(--gold-2);font-size:12px;font-weight:900;margin-top:1px}
+  .remember-row.is-off .remember-box{background:transparent;color:transparent;border-color:rgba(214,178,106,.45)}
+  .remember-row:focus-visible{outline:2px solid var(--gold-2);outline-offset:3px;border-radius:6px}
+  .remember-row small{display:block;color:var(--muted-2);font-size:12px}
+  .field .hint{font-size:11.5px;color:var(--muted-2);margin-top:5px}
+  @media (max-width:760px){
+    .mode-cards{grid-template-columns:1fr}
+    .hall-grid{grid-template-columns:1fr}
+    .top-live{display:none}
+  }
+
+  /* ---------- Layout v3: 分类页签并入内容区首行 / 自建房大厅整行宽 ---------- */
+  #catTabsWrap{grid-column:1 / -1;grid-row:1;padding-top:24px}
+  #catTabsWrap .cat-tabs{margin-bottom:0}
+  #rooms{grid-row:2}
+  #boards{grid-row:3}
+  #games{grid-row:4}
+  #rank{grid-row:2 / span 2}
+  #hallSec{grid-column:1 / -1;grid-row:5}
+  #hallSec .hall{margin-top:0}
+  #hallSec .hall-grid{grid-template-columns:1fr 1fr}
+  main.wrap > section.block:not([id]){grid-row:6}
+  @media (max-width:1080px){
+    #catTabsWrap{grid-column:1;grid-row:auto}
+  }
+  @media (max-width:760px){
+    #hallSec .hall-grid{grid-template-columns:1fr}
+    #catTabsWrap{padding-top:18px}
+  }
+
+  /* ---------- 修齐 v4: 自建房加入面板 / 24点参考答案 ---------- */
+  main.wrap > section{min-width:0}
+  /* 自建房大厅：加入面板 + 公开房空状态 */
+  .join-panel{border:1px dashed var(--line-strong);border-radius:12px;padding:16px 18px;margin-bottom:20px;background:rgba(0,0,0,.18)}
+  .room-empty{margin-top:12px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:9px;line-height:1.6}
+  .room-empty::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted-2);flex-shrink:0}
+  /* 24 点：牌面上方的参考答案行 */
+  .p24-answer{text-align:center;font-size:13.5px;color:var(--muted);margin:2px 0 14px}
+  .p24-answer b{color:var(--gold-2)}
+
+  /* ---------- 移动端适配 v5:小屏重排 / 触控目标 / 防溢出 / 防 iOS 缩放 ---------- */
+  html,body{overflow-x:clip}
+  body{-webkit-tap-highlight-color:transparent}
+  button,a,summary{touch-action:manipulation}
+  img,svg{max-width:100%}
+  @media (max-width:760px){
+    /* 顶栏改两行:第一行品牌 + 登录,第二行操作按钮整行换行排,不再横向挤出 */
+    .topbar-inner{height:auto;min-height:56px;flex-wrap:wrap;padding:10px 14px;row-gap:9px}
+    .top-actions{margin-left:0;width:100%;flex-wrap:wrap;gap:8px}
+    .top-actions .btn{flex:1 1 auto;min-height:42px}
+    .top-actions .beans-chip,.top-actions .user-chip{flex:0 1 auto;min-height:42px}
+    #lobby,#rooms,#games,#rank,#boards,#hallSec,#catTabsWrap{scroll-margin-top:128px}
+    /* 触控目标统一放大到 42px 以上,输入框 16px 防 iOS 聚焦自动缩放 */
+    .btn,.chip-row button,.cat-tabs a,.cat-tabs button,.bv-chat button,.bv-actions button,.p24-ops button{min-height:44px}
+    .field input,.f-input{font-size:16px}
+    .chip-row button{padding:9px 15px}
+    /* 首屏:内边距收紧,主按钮整行,牌扇按屏宽缩放不溢出 */
+    .hero-inner{padding:34px 14px 0}
+    h1.hero-title{font-size:clamp(32px,9.6vw,40px);margin:16px 0 12px}
+    .hero-lead{font-size:15px}
+    .hero-feats{margin-bottom:14px}
+    .mode-cards{max-width:none}
+    .fan-wrap{overflow:visible}
+    .fan-chip.tl{left:0;max-width:62vw;font-size:11.5px;padding:8px 10px}
+    .stats{margin-top:20px}
+    .stat{padding:15px 14px 16px}
+    .stat .num{font-size:23px}
+    /* 章节与卡片:标题行换行、链接不再和标题抢一行 */
+    .sec-head{margin-bottom:18px}
+    .sec-head h2{font-size:23px}
+    .sec-link{padding-left:16px}
+    section.block{padding-top:36px}
+    .room{padding:18px 16px 16px}
+    .room-foot{flex-wrap:wrap}
+    .room-enter{flex:1;text-align:center;min-height:44px}
+    .panel{padding:18px 16px}
+    /* 棋盘专区卡:图在上文在下,底部按钮整行 */
+    .show-visual{height:150px}
+    .show-body{padding:18px}
+    .show-foot{flex-wrap:wrap}
+    .show-foot .btn{flex:1;text-align:center;min-height:44px}
+    /* 更多游戏:图标略缩,人数信息靠右不挤压标题 */
+    .game{padding:14px;gap:11px}
+    .game-tile{width:46px;height:46px;font-size:20px}
+    .game h3{font-size:15px}
+    .game .g-meta .n{font-size:12.5px}
+    /* 分类页签:两列均分,点起来不误触 */
+    .cat-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .cat-tabs a,.cat-tabs button{justify-content:center;text-align:center}
+    .cat-tabs a:first-child{grid-column:1 / -1}
+    /* 签到条:按钮整行 */
+    .checkin .btn{margin-left:0;flex:1;text-align:center}
+    /* 自建房大厅:表单内边距收紧,输入 + 按钮行改上下排,按钮整行 */
+    .hall{padding:18px 16px}
+    .join-panel{padding:14px}
+    .f-rowflex{flex-direction:column}
+    .f-rowflex .btn{width:100%;min-height:44px}
+    .hall-actions .btn{flex:1;text-align:center;justify-content:center}
+    /* 对局页:顶栏操作整行均分,状态条换行,骰子区不挤压 */
+    .board-view{padding:14px 12px 40px}
+    .bv-top{gap:10px}
+    .bv-title{font-size:21px}
+    .bv-actions{width:100%;margin-left:0}
+    .bv-actions button{flex:1 1 auto;min-height:42px}
+    .bv-back{min-height:42px}
+    .bv-status{font-size:12.5px;padding:10px 12px}
+    .bv-panel{padding:14px}
+    .fx-dicebox{gap:12px}
+    .fx-diceface{width:62px;height:62px;font-size:46px;border-radius:13px}
+    .jq-board{padding:8px}
+    .jq-board-wrap,.fx-board-wrap{padding:10px}
+    .jq-legend{font-size:11px;gap:5px 10px}
+    /* 24 点:四张牌与难度切换在小屏不溢出 */
+    #view-p24 .bv-status .chip-row{margin-left:0;width:100%}
+    #view-p24 .bv-status .chip-row button{flex:1}
+    .p24-stats{flex-wrap:wrap}
+    .p24-cards{gap:8px;flex-wrap:nowrap}
+    .p24-card{width:70px;height:100px;padding:7px 9px}
+    .p24-card .rank{font-size:19px}
+    .p24-card .suit{font-size:15px}
+    .p24-card .big{font-size:36px}
+    .p24-expr{font-size:14.5px;letter-spacing:.06em;padding:12px}
+    /* 入口页卡片收紧 */
+    .entry-card{padding:20px 16px;margin-top:18px}
+    /* 弹窗:贴合小屏与安全区,内部左右留白从 26 收至 18 */
+    .overlay{padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+    .modal{max-width:calc(100vw - 24px);max-height:92dvh;border-radius:16px}
+    .modal-head{padding:20px 18px 0}
+    .tabs{margin:14px 18px 0}
+    .form{padding:16px 18px calc(20px + env(safe-area-inset-bottom))}
+    .form .btn{min-height:48px}
+    .match-modal{padding:24px 18px calc(22px + env(safe-area-inset-bottom))}
+    .match-actions{flex-direction:column}
+    .match-actions .btn{width:100%;min-height:46px}
+    /* 排行榜弹窗:五列在窄屏靠小字号 + 紧凑内边距完整放下,不横滚 */
+    .rank-modal{max-width:calc(100vw - 24px)}
+    .rank-scroll{padding:0 2px 4px}
+    .rank-table{font-size:12.5px}
+    .rank-table th{padding:8px 6px;font-size:11px}
+    .rank-table td{padding:8px 6px}
+    .rank-table td:nth-child(2){overflow-wrap:anywhere}
+    #rankOverlay .modal > div:last-child{padding:12px 18px calc(16px + env(safe-area-inset-bottom)) !important}
+    /* 底部提示条避开手势区 */
+    .toasts{width:min(94vw,440px)}
+    .toast{font-size:13.5px;padding:11px 14px}
+    /* 页脚竖排居中 */
+    .foot-inner{flex-direction:column;align-items:flex-start;gap:10px;padding:24px 14px calc(30px + env(safe-area-inset-bottom))}
+  }
+  @media (max-width:520px){
+    .rooms{grid-template-columns:1fr}
+    .games{grid-template-columns:1fr}
+    .fan{transform:scale(.8)}
+    .fan-table{width:min(320px,94vw);height:min(320px,94vw)}
+    .fan-chip.tl{top:0}
+  }
+  @media (max-width:380px){
+    .brand-name{font-size:15px}
+    .top-actions .btn-sm{padding:7px 9px;font-size:12px}
+    .stat .num{font-size:20px}
+    .fan{transform:scale(.72)}
+    .fan-wrap{min-height:238px}
+    .p24-card{width:62px;height:90px}
+    .p24-card .big{font-size:30px}
+    .room-meta .v{font-size:14px}
+    .m-av{width:54px;height:54px;font-size:17px}
+  }
+  /* ---------- 移动端修复 v6:控件被卡片裁切 / 描述被挤窄 ---------- */
+  @media (max-width:760px){
+    /* 兜底:表单控件一律不得宽于所在容器,杜绝在 overflow:hidden 的卡片里被直接剪掉 */
+    input,textarea,select{max-width:100%}
+  }
+  @media (max-width:520px){
+    /* 游戏卡:人数信息不再和标题/描述抢同一行 — 描述整行展开,人数挪到描述下方单独一行 */
+    .game{flex-wrap:wrap;row-gap:8px}
+    .game .g-meta{flex-basis:100%;margin-left:57px;text-align:left;display:flex;align-items:baseline;gap:6px}
+    .game .g-meta .t{margin-top:0}
+  }
+
+  /* ---------- 移动端重排 v7:修棋盘列撑爆 / 游戏卡溢出 + 对局页与顶栏按手机重排 ---------- */
+  /* 裁切根源一:单列轨道写成 1fr 时最小宽按内容算,飞行棋 15×15 棋盘的最小内容宽约 392px,
+     会把整列撑出屏幕(360px 手机右侧切掉 44px、390px 切掉 14px),棋盘和信息面板一起被剪。
+     轨道改 minmax(0,1fr) 并给轨道子项 min-width:0,列宽永远等于屏幕宽。 */
+  @media (max-width:1080px){
+    main.wrap{grid-template-columns:minmax(0,1fr)}
+    #catTabsWrap{min-width:0}
+  }
+  @media (max-width:1020px){
+    .bv-layout{grid-template-columns:minmax(0,1fr)}
+    .bv-side,.bv-board-order{min-width:0}
+  }
+  /* 场次 / 游戏的两列只在 521–1020px 生效;≤520 必须单列整行(此段在旧单列规则之后,需显式守住) */
+  @media (min-width:521px) and (max-width:1020px){
+    .rooms{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .games{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:520px){
+    .rooms,.games{grid-template-columns:minmax(0,1fr)}
+  }
+  .fx-board{width:100%}
+  .fx-grid,.fx-cell,.jq-grid,.jq-cell{min-width:0}
+  .panel,.bv-panel{min-width:0}
+  @media (max-width:760px){
+    /* 裁切根源二:游戏卡人数行 flex-basis:100% 又叠 margin-left,盒子必然超出卡片被 overflow:hidden 剪掉。
+       改成与图标对齐的定宽行:宽 = 整行减图标占位(57px),左距正好补回,盒子严丝合缝落在卡片内。 */
+    .game{flex-wrap:wrap;row-gap:8px}
+    .game .g-meta{flex:0 0 auto;width:calc(100% - 57px);margin-left:57px;text-align:left;display:flex;align-items:baseline;gap:6px}
+    .game .g-meta .t{margin-top:0}
+    /* 顶栏瘦身:两行保留,但内边距和按钮字号收紧,不再用整行大胶囊占掉首屏 */
+    .topbar-inner{padding:8px 12px;row-gap:7px}
+    .top-actions .btn{min-height:40px;font-size:13px;padding:8px 12px}
+    .top-actions .beans-chip,.top-actions .user-chip{min-height:40px}
+    #lobby,#rooms,#games,#rank,#boards,#hallSec,#catTabsWrap{scroll-margin-top:112px}
+    /* 对局页按手机重排:页边距收紧,棋盘尽量吃满整屏宽,桌面侧栏的面板改成紧凑的整行信息块 */
+    .board-view{padding:12px 8px 38px}
+    .bv-top{margin-bottom:12px}
+    .bv-top > div{min-width:0}
+    .bv-sub{overflow-wrap:anywhere}
+    .jq-board-wrap{padding:8px;border-radius:16px}
+    .fx-board-wrap{padding:6px;border-radius:16px}
+    .fx-board{padding:4px;border-radius:10px}
+    .fx-grid{gap:1px;padding:1px}
+    .fx-plane{font-size:clamp(10px,3.1vw,14px)}
+    .jq-board{padding:8px}
+    .bv-side{gap:10px}
+    .bv-panel{padding:13px 14px;border-radius:14px}
+    .bv-player{padding:8px 6px;min-width:0}
+    .bv-player > span:nth-child(2){min-width:0}
+    .bv-player .dt{overflow-wrap:anywhere}
+    .fx-diceface{width:58px;height:58px;font-size:44px;border-radius:12px}
+    .fx-roll .btn{min-height:48px}
+    /* 大厅排行榜行:分数不被中间说明挤压,说明文字在名字下方自然换行 */
+    .rank-row{gap:10px}
+    .rank-row > span:nth-child(3){flex:1;min-width:0}
+    .rank-detail{overflow-wrap:anywhere}
+    .rank-score{flex-shrink:0}
+  }
+</style>
+</head>
+<body>
+
+
+<!-- ===== 军棋对局页原型 ===== -->
+<section class="board-view" id="view-junqi" hidden aria-label="军棋对局页原型">
+  <div class="bv-top">
+    <button class="bv-back" type="button" data-back>← 返回大厅</button>
+    <div>
+      <h2 class="bv-title">军棋 · 陆战棋</h2>
+      <div class="bv-sub">自建房 军棋桌 · 房间码 472 913 · 明棋规则 · 第 12 手</div>
+    </div>
+    <div class="bv-actions">
+      <button type="button" id="jqShuffleBtn">重新布阵</button>
+      <button type="button" data-bv-toast="已向对手发送求和请求（原型演示）">求和</button>
+      <button type="button" class="danger" data-bv-toast="原型演示：认输会判负并结算，本次未真的结束对局">认输</button>
+    </div>
+  </div>
+
+  <div class="bv-status"><span class="live"></span><span>轮到 <b>你（红方）</b> 行棋 · 点一枚自己的棋子选中，再点发亮的行营或空格落子。碰到对方扣着的棋子会先比大小。</span></div>
+
+  <div class="bv-layout">
+    <aside class="bv-side">
+      <div class="bv-panel">
+        <h4>对局玩家</h4>
+        <div class="bv-player">
+          <span class="av" style="background:#a8c8e8">蓝</span>
+          <span><span class="nm">蓝方</span><div class="dt">剩余棋子 21 · 已吃 4 子</div></span>
+          <span class="tm">—</span>
+        </div>
+        <div class="bv-player turn">
+          <span class="av" style="background:#eecf8a">你</span>
+          <span><span class="nm">你 · 红方</span><div class="dt">剩余棋子 22 · 已吃 3 子</div></span>
+          <span class="tm" id="jqTimer">30</span>
+        </div>
+        <p style="margin:12px 0 0;font-size:12px;color:var(--muted);line-height:1.6">回合限时 30 秒，超时系统会随机走一枚可动的棋子。</p>
+      </div>
+      <div class="bv-panel">
+        <h4>选中棋子</h4>
+        <p class="bv-info" id="jqInfo">还没有选中棋子。红方是你的棋子，竖排文字是大小；蓝方棋子全部扣着，碰上去才知道是什么。</p>
+      </div>
+      <div class="bv-panel">
+        <h4>对局记录</h4>
+        <ul class="bv-log" id="jqLog">
+          <li><b>第 11 手</b> · 蓝方 工兵 吃掉你的 排长</li>
+          <li><b>第 10 手</b> · 你的 师长 沿铁路进到中线</li>
+          <li><b>第 9 手</b> · 蓝方一枚棋子撞上地雷，双方同归于尽？不——地雷还在</li>
+        </ul>
+      </div>
+      <div class="bv-panel">
+        <h4>快捷语</h4>
+        <div class="bv-chat">
+          <button type="button" data-bv-toast="已发送：这步我想想">这步我想想</button>
+          <button type="button" data-bv-toast="已发送：好棋！">好棋！</button>
+          <button type="button" data-bv-toast="已发送：你的司令在哪儿呢">你的司令在哪儿呢</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="bv-board-order">
+      <div class="jq-board-wrap">
+        <div class="jq-board">
+          <div class="jq-grid" id="jqGrid" role="grid" aria-label="军棋棋盘，上方为蓝方，下方为红方（你）"></div>
+        </div>
+        <div class="jq-legend"><span><b>铁路</b> 粗边格可长驱直入（工兵可拐弯）</span><span><b>行营</b> 圆圈内棋子不可被吃</span><span><b>大小</b> 司令＞军长＞…＞工兵，工兵专挖地雷</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 飞行棋对局页原型 ===== -->
+<section class="board-view" id="view-feixing" hidden aria-label="飞行棋对局页原型">
+  <div class="bv-top">
+    <button class="bv-back" type="button" data-back>← 返回大厅</button>
+    <div>
+      <h2 class="bv-title">飞行棋 · 四人乱斗</h2>
+      <div class="bv-sub">休闲场 飞行棋桌 · 4 人局 · 第 18 回合 · 撞机、跳格、飞格全开</div>
+    </div>
+    <div class="bv-actions">
+      <button type="button" data-bv-toast="规则：掷到 6 起飞并再掷一次；落同色格跳 4 格；落飞格直飞对面；把对手撞回机场（原型演示）">规则</button>
+      <button type="button" data-bv-toast="已开启托管，系统会替你掷骰（原型演示）">托管</button>
+      <button type="button" class="danger" data-bv-toast="原型演示：离开会判负，本次未真的结束对局">离开</button>
+    </div>
+  </div>
+
+  <div class="bv-status"><span class="live"></span><span>轮到 <b>你（红方）</b> 掷骰子 · 红色 ✈ 是你的领队机，已经绕场大半圈；掷到 <b>6</b> 可以再掷一次。</span></div>
+
+  <div class="bv-layout">
+    <aside class="bv-side">
+      <div class="bv-panel">
+        <h4>掷骰子</h4>
+        <div class="fx-dicebox">
+          <div class="fx-diceface" id="fxDiceFace" aria-label="骰子点数">⚄</div>
+          <div class="fx-roll">
+            <button class="btn btn-gold" type="button" id="fxRollBtn">掷骰子</button>
+            <p id="fxDiceMsg">点按钮掷骰，领队机会按点数沿航线前进。</p>
+          </div>
+        </div>
+      </div>
+      <div class="bv-panel">
+        <h4>四位玩家 · 按进度</h4>
+        <div class="bv-player turn">
+          <span class="av" style="background:#f3b7b7">你</span>
+          <span><span class="nm">你 · 红方</span><div class="dt">领队机进度 <span id="fxMyProg">38</span> / 52 · 1 架已进港道</div></span>
+          <span class="tm" id="fxTimer">20</span>
+        </div>
+        <div class="bv-player">
+          <span class="av" style="background:#b5dfc2">绿</span>
+          <span><span class="nm">绿方</span><div class="dt">领队机进度 21 / 52</div></span>
+          <span class="tm">—</span>
+        </div>
+        <div class="bv-player">
+          <span class="av" style="background:#f7df9f">黄</span>
+          <span><span class="nm">黄方</span><div class="dt">领队机进度 47 / 52，快到终点了</div></span>
+          <span class="tm">—</span>
+        </div>
+        <div class="bv-player">
+          <span class="av" style="background:#b3cdf2">蓝</span>
+          <span><span class="nm">蓝方</span><div class="dt">领队机进度 9 / 52 · 刚被撞回过一次</div></span>
+          <span class="tm">—</span>
+        </div>
+      </div>
+      <div class="bv-panel">
+        <h4>对局记录</h4>
+        <ul class="bv-log" id="fxLog">
+          <li><b>黄方</b> 掷到 4，落入飞格直飞 12 格，全场最快</li>
+          <li><b>绿方</b> 掷到 6 起飞一架新飞机，并获得连掷</li>
+          <li><b>红方（你）</b> 上回合把蓝方飞机撞回了机场</li>
+        </ul>
+      </div>
+      <div class="bv-panel">
+        <h4>快捷语</h4>
+        <div class="bv-chat">
+          <button type="button" data-bv-toast="已发送：手下留情，别撞我">手下留情，别撞我</button>
+          <button type="button" data-bv-toast="已发送：就差一个 6">就差一个 6</button>
+          <button type="button" data-bv-toast="已发送：这把我预感要赢">这把我预感要赢</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="bv-board-order">
+      <div class="fx-board-wrap">
+        <div class="fx-board">
+          <div class="fx-grid" id="fxGrid" aria-label="飞行棋棋盘，四色机场在四角，十字航线环绕"></div>
+        </div>
+        <div class="jq-legend" style="color:#bcd6ee"><span><b style="color:#ffd98a">✦ 安全格</b> 停在这里不会被撞</span><span><b style="color:#ffd98a">同色跳格</b> 落同色格前进 4 格</span><span><b style="color:#ffd98a">终点</b> 中央四色区，先全员到港者胜</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 24 点页（原站独立可玩页版式） ===== -->
+<section class="board-view" id="view-p24" hidden aria-label="24 点页面">
+  <div class="bv-top">
+    <button class="bv-back" type="button" data-back>← 返回大厅</button>
+    <div>
+      <h2 class="bv-title">24 点</h2>
+      <div class="bv-sub">休闲小游戏 · 点一张牌 → 选运算符 → 再点一张牌，凑出 24</div>
+    </div>
+    <div class="bv-actions">
+      <button type="button" data-deco="已切换为联机对战模式（原型演示，未真的联网）">联机</button>
+      <button type="button" data-deco="已换一题（原型演示）">换一题</button>
+    </div>
+  </div>
+  <div class="bv-status"><span class="live"></span>
+    <span class="p24-stats" style="background:none;border:0;padding:0">
+      <span>连胜 <b>0</b></span><span>已解 <b>0</b></span><span>计时 <b>00:00</b></span>
+    </span>
+    <span style="margin-left:auto" class="chip-row" data-chipgroup>
+      <button type="button">简单</button><button type="button" class="on">普通</button>
+    </span>
+  </div>
+  <div class="p24-answer">参考答案：<b>(9 − 8 ÷ 8) × 3 = 24</b>（本题的一种解法）</div>
+  <div class="p24-cards" aria-label="当前四张牌">
+    <div class="pcard p24-card"><div class="rank">3</div><div class="suit">♠</div><div class="big">♠</div></div>
+    <div class="pcard p24-card red"><div class="rank">8</div><div class="suit">♥</div><div class="big">♥</div></div>
+    <div class="pcard p24-card"><div class="rank">8</div><div class="suit">♣</div><div class="big">♣</div></div>
+    <div class="pcard p24-card red"><div class="rank">9</div><div class="suit">♦</div><div class="big">♦</div></div>
+  </div>
+  <div class="p24-expr">点一张牌 → 选运算符 → 再点一张牌</div>
+  <div class="p24-ops" aria-label="运算符">
+    <button type="button" data-deco="运算符 ＋ 已选中（原型演示）">＋</button>
+    <button type="button" data-deco="运算符 － 已选中（原型演示）">－</button>
+    <button type="button" data-deco="运算符 × 已选中（原型演示）">×</button>
+    <button type="button" data-deco="运算符 ÷ 已选中（原型演示）">÷</button>
+  </div>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px">
+    <button class="btn btn-ghost" type="button" data-deco="已撤销一步（原型演示）">撤销</button>
+    <button class="btn btn-ghost" type="button" data-deco="已重来本题（原型演示）">重来</button>
+    <button class="btn btn-ghost" type="button" data-deco="参考答案：(9 − 8 ÷ 8) × 3 = 24 的一种解法（原型演示）">看答案</button>
+    <button class="btn btn-gold" type="button" data-deco="已换一题（原型演示）" style="border-radius:12px">换一题</button>
+  </div>
+</section>
+
+<!-- ===== 通用游戏入口页（原站其余游戏共用模板） ===== -->
+<section class="board-view" id="view-entry" hidden aria-label="游戏入口页">
+  <div class="bv-top">
+    <button class="bv-back" type="button" data-back>← 返回大厅</button>
+    <div>
+      <h2 class="bv-title" id="entryTitle">游戏</h2>
+      <div class="bv-sub">联机对战 · 和好友输同房间号即可同桌</div>
+    </div>
+  </div>
+  <div class="entry-card">
+    <h3 id="entryCardTitle">进入房间</h3>
+    <p class="sub">填昵称和房间号就能进房；不知道房间号就点「随机」生成一个，再把号码发给好友。</p>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="field">
+        <label for="entryNick">昵称</label>
+        <input class="f-input" id="entryNick" maxlength="12" placeholder="进房显示的名字">
+      </div>
+      <div class="field">
+        <label for="entryCode">房间号</label>
+        <div class="f-rowflex">
+          <input class="f-input" id="entryCode" inputmode="numeric" maxlength="10" placeholder="相同房间号进同一房间">
+          <button class="btn btn-ghost btn-sm" type="button" id="entryRandomBtn">随机</button>
+        </div>
+      </div>
+      <button class="btn btn-gold" type="button" id="entryGoBtn" style="padding:13px;border-radius:12px;font-size:15px">进入房间</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Login modal ===== -->
+<div class="overlay" id="loginOverlay" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="loginTitle">登录后开始对局</h3>
+        <p id="loginReason">大厅可以随便逛，开局前登录一下就行，十秒搞定。</p>
+      </div>
+      <button class="modal-x" type="button" data-close="loginOverlay" aria-label="关闭">✕</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button type="button" id="tabLogin" class="on" role="tab" aria-selected="true">登录</button>
+      <button type="button" id="tabRegister" role="tab" aria-selected="false">注册新账号</button>
+    </div>
+    <form class="form" id="loginForm" novalidate>
+      <div class="err" id="formErr"></div>
+      <div class="field">
+        <label for="usernameInput">用户名</label>
+        <input id="usernameInput" autocomplete="username" placeholder="例如：card_master" maxlength="16">
+        <div class="hint">2~16 位，中文 / 字母 / 数字 / 下划线</div>
+      </div>
+      <div class="field">
+        <label for="passwordInput">密码</label>
+        <input id="passwordInput" type="password" autocomplete="current-password" placeholder="至少 6 位" maxlength="32">
+        <div class="hint">至少 6 位</div>
+      </div>
+      <div class="remember-row" id="rememberRow" role="checkbox" aria-checked="true" aria-label="记住我" tabindex="0">
+        <span class="remember-box">✓</span>
+        <span>记住我<small>30 天内免登录，公共设备请取消勾选</small></span>
+      </div>
+      <div class="field" id="confirmField" style="display:none">
+        <label for="confirmInput">确认密码</label>
+        <input id="confirmInput" type="password" autocomplete="new-password" placeholder="再输入一次密码" maxlength="32">
+      </div>
+      <!-- 人机验证（Cap 自建实例）：只在「注册」态出现，登录不拦（有锁定+限流）。
+           widget 本体跑在同源子页 /cap-frame.html 里（那个页面单独放宽 CSP，
+           才跑得动 Cap 的 instrumentation 内联脚本），这里只放一个 iframe。
+           说明见 public/cap-gate.js 与 public/_headers 的 /cap-frame.html 段。 -->
+      <div class="field" id="capField" style="display:none">
+        <label>人机验证</label>
+        <div id="capSlot" style="min-height:74px"></div>
+        <div class="hint" id="capHint">点一下复选框完成验证，防止脚本批量注册</div>
+      </div>
+      <button class="btn btn-gold" type="submit" id="submitBtn">登录并继续</button>
+      <button class="btn btn-ghost" type="button" id="guestPlayBtn">不登录 · 玩自定义房间</button>
+      <p class="fine">账号与欢乐豆保存在服务器，换设备登录也能接着打。</p>
+    </form>
+  </div>
+</div>
+
+<!-- ===== Matching modal ===== -->
+<div class="overlay" id="matchOverlay" role="dialog" aria-modal="true" aria-labelledby="matchTitle">
+  <div class="modal match-modal">
+    <div class="match-avatars">
+      <span class="m-av wait" id="mAv1">?</span>
+      <span class="m-av me" id="mAvMe">我</span>
+      <span class="m-av wait" id="mAv2">?</span>
+    </div>
+    <h3 id="matchTitle">正在为你匹配对手</h3>
+    <p id="matchRoomLine">初级场 · 底分 1 · 正在寻找两位真人玩家…</p>
+    <div class="match-status" id="matchStatus"><span class="pulse-dot"></span>搜索中…（当前 <b id="match-count">-</b> 人排队）</div>
+    <div class="match-bar" role="progressbar" aria-label="匹配进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><i id="matchBarFill"></i></div>
+    <div class="match-actions">
+      <button class="btn btn-ghost" type="button" id="cancelMatchBtn">取消匹配</button>
+      <button class="btn btn-gold" type="button" id="enterTableBtn" style="display:none">进入牌桌 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 排行榜弹窗（财富/段位/棋类 Elo/周胜率 多 tab） ===== -->
+<div class="overlay" id="rankOverlay" role="dialog" aria-modal="true" aria-labelledby="rankTitle">
+  <div class="modal rank-modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="rankTitle">排行榜</h3>
+        <p id="rankSub">按欢乐豆排名 · 段位与胜率为本赛季数据</p>
+      </div>
+      <button class="modal-x" type="button" data-close="rankOverlay" aria-label="关闭">✕</button>
+    </div>
+    <div class="lb-tabs" id="lbTabs">
+      <button class="lb-tab active" type="button" data-lb="beans">财富榜</button>
+      <button class="lb-tab" type="button" data-lb="stars">斗地主段位</button>
+      <button class="lb-tab" type="button" data-lb="season">赛季星榜</button>
+      <button class="lb-tab" type="button" data-lb="elo:xiangqi">象棋</button>
+      <button class="lb-tab" type="button" data-lb="elo:gomoku">五子棋</button>
+      <button class="lb-tab" type="button" data-lb="elo:go">围棋</button>
+    </div>
+    <div class="lb-tabs lb-tabs--sub" id="lbSubTabs" hidden></div>
+    <div class="lb-me" id="lb-me" hidden></div>
+    <div class="rank-scroll">
+      <table class="rank-table">
+        <thead><tr id="lbHead"><th>排名</th><th>玩家</th><th>段位</th><th>胜率</th><th>欢乐豆</th></tr></thead>
+        <tbody id="rankTableBody"></tbody>
+      </table>
+    </div>
+    <div style="padding:14px 26px 22px"><button class="btn btn-ghost" type="button" data-close="rankOverlay" style="width:100%">关闭</button></div>
+  </div>
+</div>
+
+<!-- ===== 好友弹层：加好友 / 请求 / 房间邀请 / 一键进房 ===== -->
+<div class="overlay" id="friendsOverlay" role="dialog" aria-modal="true" aria-labelledby="friendsTitle">
+  <div class="modal friends-modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="friendsTitle">好友</h3>
+        <p>加好友 · 看在线 · 一键邀请进房</p>
+      </div>
+      <button class="modal-x" type="button" data-close="friendsOverlay" aria-label="关闭">✕</button>
+    </div>
+    <div class="friends-add">
+      <input id="friendAddInput" maxlength="16" placeholder="输入对方的用户名（2~16 位）" />
+      <button class="btn btn-gold btn-sm" id="friendAddBtn" type="button">加好友</button>
+    </div>
+    <div class="friends-scroll">
+      <div id="friendInvites"></div>
+      <div id="friendPending"></div>
+      <div id="friendList"></div>
+    </div>
+    <div style="padding:12px 26px 20px"><button class="btn btn-ghost" type="button" data-close="friendsOverlay" style="width:100%">关闭</button></div>
+  </div>
+</div>
+
+<!-- ===== 好友私聊：气泡列表 + 输入（点好友行的 💬 打开） ===== -->
+<div class="overlay" id="dmOverlay" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
+  <div class="modal dm-modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="dmTitle">聊天</h3>
+        <p id="dmSub">好友私聊 · 消息保留最近 120 条</p>
+      </div>
+      <button class="modal-x" type="button" id="dmClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="dm-log" id="dmLog"></div>
+    <form class="dm-send" id="dmForm" autocomplete="off">
+      <input id="dmInput" maxlength="500" placeholder="说点什么…（回车发送）" />
+      <button class="btn btn-gold btn-sm" type="submit" id="dmSendBtn">发送</button>
+    </form>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- ===== 改名弹层：昵称（展示名）与登录名分离，登录名永不改变 ===== -->
+<div class="overlay" id="renameOverlay" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="renameTitle">修改昵称</h3>
+        <p>昵称是对局、好友、榜单里显示的名字；登录名不变，下次仍用原用户名登录。</p>
+      </div>
+      <button class="modal-x" type="button" data-close="renameOverlay" aria-label="关闭">✕</button>
+    </div>
+    <form class="form" id="renameForm" novalidate>
+      <div class="err" id="renameErr"></div>
+      <div class="field">
+        <label for="renameInput">新昵称</label>
+        <input id="renameInput" autocomplete="nickname" placeholder="2~16 位，中文 / 字母 / 数字 / 下划线" maxlength="16">
+        <div class="hint">登录名：<b id="renameLogin">—</b>（不可修改，仅用于登录）</div>
+      </div>
+      <button class="btn btn-gold" type="submit" id="renameSubmit">保存昵称</button>
+      <button class="btn btn-ghost" type="button" data-close="renameOverlay">取消</button>
+      <p class="fine">改名后 24 小时内不能再改。已进入房间的玩家需要重新进房才会显示新名字。</p>
+    </form>
+  </div>
+</div>
+
+
+
+<div style="display:none">
+  <div id="auth-user"></div>
+  <input type="checkbox" id="auth-remember" />
+</div>
+<div id="app">
+
+    <!-- ==================== 大厅（绿毡金主题 · 单页滚动） ==================== -->
+    <section class="screen active" id="screen-lobby">
+      <!-- Top bar -->
+      <header class="topbar">
+        <div class="topbar-inner">
+          <span class="brand"><span class="brand-mark">斗<span>·</span></span><span><span class="brand-name">欢乐牌局</span><span class="brand-sub" style="display:block">HAPPY CARDS · 联机对战</span></span></span>
+          <div class="top-actions">
+            <span class="top-live" title="当前在线人数（每 30 秒刷新）"><span class="dot"></span>在线 <b id="topOnline">…</b></span>
+            <button class="btn btn-ghost btn-sm" type="button" id="btn-history">牌局</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="btnFriendsTop">好友<span class="nbadge" id="friendsBadge" hidden></span></button>
+            <button class="btn btn-ghost btn-sm" type="button" id="topRankBtn">排行</button>
+            <span class="beans-chip" id="beansChip"><span class="coin">豆</span><span id="beansNum">0</span></span>
+            <span class="user-chip" id="userChip"><span class="avatar" id="userAvatar">游</span><span id="userName">游客</span></span>
+            <button class="btn btn-gold btn-sm" id="loginBtn" type="button">登录 / 注册</button>
+            <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button" style="display:none">退出</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Hero -->
+      <div class="hero" id="lobby">
+        <div class="hero-inner">
+          <div>
+            <span class="hero-eyebrow"><span class="dot"></span>大厅正热闹 · 现在就能开局</span>
+            <div class="hero-feats"><span>叫地主</span><span>抢地主</span><span>加倍</span><span>欢乐豆结算</span></div>
+            <h1 class="hero-title">坐下来，<br>打一局<em>斗地主。</em></h1>
+            <p class="hero-lead">经典三人场，秒速匹配真人对手。不用先注册填表——先逛大厅、看场次，点开局时再登录，新账号还送欢乐豆。</p>
+            <div class="hero-cta">
+              <button class="btn btn-gold btn-match" id="quickMatchBtn" type="button">
+                <span><span class="main" id="matchBtnMain">初级场 · 立即匹配</span><span class="sub" id="matchBtnSub">平均 3 秒找到对手</span></span>
+              </button>
+              <button class="btn btn-ghost" id="modeCustomBtn" type="button" style="padding:14px 22px;border-radius:14px;font-size:15px">开房间邀好友</button>
+            </div>
+            <p class="hero-note">新用户注册即送 <b>3,000 欢乐豆</b> · 每日签到 1000 起 · <b>所有玩法都能赚豆</b>（人机每天上限 10 万）· 输光了有救济金</p>
+          </div>
+
+          <!-- 首屏右侧「牌桌」：扇形手牌 + 桌面光斑 + 两条动态角标。
+               这段是首页视觉的支点，改版时整块被漏掉过（.hero-inner 是两列网格，
+               只剩左列文字 → 右边一大片空白，看起来像「牌桌没了」）。
+               CSS 在 style.css 的 .fan-wrap / .pcard / .fan-chip 段。 -->
+          <div class="fan-wrap" aria-hidden="true">
+            <div class="fan-table"></div>
+            <div class="fan">
+              <div class="pcard c1"><div class="rank">10</div><div class="suit">♠</div><div class="big">♠</div></div>
+              <div class="pcard c2 red"><div class="rank">Q</div><div class="suit">♥</div><div class="big">♥</div></div>
+              <div class="pcard c3"><div class="rank">K</div><div class="suit">♣</div><div class="big">♣</div></div>
+              <div class="pcard c4 red"><div class="rank">A</div><div class="suit">♦</div><div class="big">♦</div></div>
+              <div class="pcard joker"><div class="rank" style="font-size:15px">JOKER</div><div class="big">大王</div></div>
+            </div>
+            <div class="fan-chip tl"><span class="mini-av" style="background:#eecf8a">王</span><span><b>王炸预备役</b><br><span class="chip-sub" id="fanActLine">刚刚打出一个炸弹</span></span></div>
+            <div class="fan-chip br"><span class="timer-ring" id="fanRing">12</span><span><b id="fanTurnName">地主回合</b><br>思考中 · 剩余 <span id="fanSecs">12</span> 秒</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-bar">
+        <div class="stat" role="listitem"><div class="num" id="statOnline">—</div><div class="lab">当前在线玩家</div></div>
+        <div class="stat" role="listitem"><div class="num">9</div><div class="lab">休闲 & 棋牌玩法</div></div>
+        <div class="stat" role="listitem"><div class="num">24h</div><div class="lab">全天候匹配</div></div>
+      </div>
+
+      <!-- 场次选择 -->
+      <div class="wrap">
+        <div class="section-title">选择场次</div>
+        <div class="room-grid" id="room-grid"></div>
+        <div class="room-tip" id="room-tip"></div>
+      </div>
+
+      <!-- 游戏入口 -->
+      <div class="wrap">
+        <div class="section-title">休闲小游戏</div>
+        <div class="mode-cards mode-cards--casual">
+          <button class="mode-card mode-card--casual" id="card-24">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M8 9.5h1.6M8 14.5h1.6M14.4 9.5H16M14.4 14.5H16"/><path d="M10.2 9.5l3.6 5M13.8 9.5l-3.6 5"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">24 点</span>
+              <span class="mode-card__desc">四张牌加减乘除凑出 24<br />练脑速算，连胜不停手</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">单人 / 联机</span>
+          </button>
+        </div>
+
+        <div class="section-title">棋类对弈</div>
+        <div class="mode-cards mode-cards--casual mode-cards--board">
+          <button class="mode-card mode-card--casual" id="card-gomoku">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9 3.5v17M15 3.5v17M3.5 9h17M3.5 15h17"/><circle cx="9" cy="9" r="2.1" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="2.1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="2.1" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="2.1"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">五子棋</span>
+              <span class="mode-card__desc">15×15 棋盘，横竖斜先连五子<br />黑先白后，一手定胜负</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-xiangqi">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.4"/><path d="M12 8.6v6.8M8.6 12h6.8"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">中国象棋</span>
+              <span class="mode-card__desc">车马炮卒，将士象仕齐备<br />将死或困毙对方取胜</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-banqi">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M8 6v12M16 6v12M3.5 12h17"/><path d="M11 10.5l2 1.5-2 1.5z" fill="currentColor" stroke="none"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">象棋 · 翻棋</span>
+              <span class="mode-card__desc">半盘 32 格全部扣着，先翻定色<br />翻子或走一格，大吃小，兵可吃帅</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-junqi-std">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 21V3.5"/><path d="M6.5 4h10.8l-2.4 4 2.4 4H6.5z"/><circle cx="6.5" cy="21" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">军棋 · 经典</span>
+              <span class="mode-card__desc">铁路飞兵 · 炸弹同归<br />挖雷夺旗，方为真将才</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-junqi">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11a2 2 0 0 1-2 2H8l-4 4V5z"/><path d="M12 8v5M9.5 10.5h5"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">军棋 · 暗棋（翻棋）</span>
+              <span class="mode-card__desc">司令到工兵，翻棋博弈<br />炸弹同归于尽，夺旗者胜</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-go">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="2.4" fill="currentColor" stroke="none"/><circle cx="17" cy="17" r="2.4" stroke="currentColor"/><circle cx="16" cy="7" r="2.4" stroke="currentColor"/><circle cx="7" cy="16" r="2.4" fill="currentColor" stroke="none"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">围棋</span>
+              <span class="mode-card__desc">9 / 13 / 19 路，中国规则数子<br />黑白之间，方寸乾坤</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-chess">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h8M9 17h6"/><path d="M10 17c0-3-2.4-4-2.4-6.6C7.6 7.6 9.6 6 12 6s4.4 1.6 4.4 4.4C16.4 13 14 14 14 17"/><path d="M12 6V3.6M10.4 4.8h3.2"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">国际象棋</span>
+              <span class="mode-card__desc">王车易位、吃过路兵、兵升变<br />将死对方王者称雄</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+        </div>
+
+
+  <!-- ===== More games ===== -->
+
+        <div class="section-title">棋牌对战</div>
+        <div class="mode-cards mode-cards--casual">
+          <button class="mode-card mode-card--casual" id="card-guandan">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="8.6" height="11.6" rx="1.6"/><rect x="10.4" y="4.6" width="8.6" height="11.6" rx="1.6"/><path d="M5.4 10h3.6M5.4 12.6h3.6M13 8h3.4M13 10.4h3.4M13 12.8h2.2"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">掼蛋</span>
+              <span class="mode-card__desc">两副牌 4 人 2 队，对家搭档<br />从 2 打到 A · 进贡还贡 · 逢人配</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机 · 4 人</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-mahjong">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="7" height="14" rx="1.5"/><rect x="13" y="6.5" width="7" height="14" rx="1.5"/><path d="M7.5 7v7M6.2 8.8h2.6M7.5 14h.01"/><path d="M16.5 10v7M15.6 11.6l1.8-1.6 1.8 1.6"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">四川麻将</span>
+              <span class="mode-card__desc">血战到底 · 定缺缺一色<br />碰杠无吃，胡到三家为止 · 输赢欢乐豆</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机 · 2~4</span>
+          </button>
+        </div>
+
+        <div class="section-title">掷骰休闲</div>
+        <div class="mode-cards mode-cards--casual">
+          <button class="mode-card mode-card--casual" id="card-fly">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5 3 11l1.5-1.5L10 10l4-4.5c.6-.6 1.8-.8 2.4-.2.6.6.4 1.8-.2 2.4L11.8 12l.5 5.5L10.8 19l-2.3-7.5"/><circle cx="6" cy="6" r="1.6"/><circle cx="18" cy="18" r="1.6"/><circle cx="18" cy="6" r="1.2"/><circle cx="6" cy="18" r="1.2"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">飞行棋</span>
+              <span class="mode-card__desc">掷 6 起飞，同色连跳<br />撞机回家，四机齐达终点者胜</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机 · 2~4</span>
+          </button>
+        </div>
+
+        <!-- 排行 + 签到 -->
+        <div class="section-title">排行榜 & 签到</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+          <button class="mode-card" style="min-width:140px;flex:1" id="rankCardBtn">
+            <span class="mode-card__body"><span class="mode-card__title">🏆 排行榜</span><span class="mode-card__desc">查看欢乐豆排行</span></span>
+          </button>
+          <button class="mode-card" style="min-width:140px;flex:1" id="checkinBtn">
+            <span class="mode-card__body"><span class="mode-card__title">📅 每日签到</span><span class="mode-card__desc">签到领欢乐豆</span></span>
+          </button>
+          <button class="mode-card" style="min-width:140px;flex:1" id="btn-claim">
+            <span class="mode-card__body"><span class="mode-card__title">💊 破产救济</span><span class="mode-card__desc">每日 3 次救济金</span></span>
+          </button>
+        </div>
+        </div>
+
+  <!-- ===== Steps ===== -->
+  <section class="block" style="padding-bottom:6px">
+    <div class="sec-head">
+      <div><h2>第一次来？三步开局</h2></div>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="no">STEP 01</div><h3>选一个场次</h3><p>按你的欢乐豆余额挑场：新手去初级场，豆多想刺激就去高级场，拿不准就先从初级场开始。</p></div>
+      <div class="step"><div class="no">STEP 02</div><h3>点开局时再登录</h3><p>大厅可以随便逛，只有真正开局才需要账号。注册只要用户名和密码，还送 3,000 豆。</p></div>
+      <div class="step"><div class="no">STEP 03</div><h3>匹配开打</h3><p>系统按场次和水平秒配两位真人对手，叫分抢地主，一局大约 3 分钟。</p></div>
+    </div>
+  </section>
+  </section><!-- /#screen-lobby（修复：此前缺闭合标签，custom/hall/table/24/online 五个屏全部被解析成大厅的子节点，切屏后父级 display:none 导致整页 0×0 黑屏） -->
+
+
+    <!-- 自定义房间配置页 -->
+    <section class="screen" id="screen-custom">
+      <div class="casual-bar">
+        <button class="ghost" id="cu-back"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>大厅</button>
+        <span class="casual-bar__title">自定义房间</span>
+        <span class="spacer"></span>
+        <span class="pill">无需登录 · 好友同房间号即进</span>
+      </div>
+      <main class="custom-stage">
+        <!-- 自定义房间表单 -->
+        <div id="custom-form">
+          <div class="field" id="field-server" style="display:none">
+            <label>接入服务器（房间创建在你选的服务器上，好友通过邀请链接跨服加入）</label>
+            <div class="row" id="server-pick" style="gap:8px;flex-wrap:wrap"></div>
+          </div>
+          <div class="field">
+            <label>玩法模式</label>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <button type="button" class="mode-toggle active" data-mode="ddz">🃏 斗地主</button>
+              <button type="button" class="mode-toggle" data-mode="ddz4">👥 四人斗地主</button>
+              <button type="button" class="mode-toggle" data-mode="2v2">🤝 2V2组队</button>
+              <button type="button" class="mode-toggle" data-mode="pdk">🏃 跑得快</button>
+              <button type="button" class="mode-toggle" data-mode="gd" title="两副牌 4 人 2 队，对家搭档；从 2 打到 A">🥚 掼蛋</button>
+            </div>
+          </div>
+          <div class="field" id="field-prestyle">
+            <label>场次玩法（仅斗地主）</label>
+            <div class="row" style="gap:8px">
+              <button type="button" class="mode-toggle active" data-pre="none" title="标准玩法">经典</button>
+              <button type="button" class="mode-toggle" data-pre="noshuffle" title="发牌不洗，炸弹成堆">不洗牌</button>
+              <button type="button" class="mode-toggle" data-pre="swap3" title="发牌后每人选3张随机互换，再叫地主">换三张</button>
+              <button type="button" class="mode-toggle" data-pre="discard3" title="发牌后每人弃0~3张，弃大牌加倍">弃三张</button>
+            </div>
+          </div>
+          <div class="field" id="field-wild">
+            <label>癞子（仅斗地主）</label>
+            <div class="row" style="gap:8px">
+              <button type="button" class="mode-toggle active" data-wildc="0">不用癞子</button>
+              <button type="button" class="mode-toggle" data-wildc="1" title="随机一个点数为万能牌">癞子</button>
+              <button type="button" class="mode-toggle" data-wildc="2" title="两个点数共8张万能牌">天地癞子</button>
+            </div>
+          </div>
+          <div class="field" id="field-hidden">
+            <label>房间可见性</label>
+            <div class="row" style="gap:8px">
+              <button type="button" class="mode-toggle active" data-hidden="0">🌐 公开（出现在自建房大厅）</button>
+              <button type="button" class="mode-toggle" data-hidden="1" title="不出现在大厅列表，好友仅凭房间码进入">🔒 隐藏（仅房间码可进）</button>
+            </div>
+          </div>
+          <div class="field" id="field-bot">
+            <label>人机难度（补机器人/人机开局时生效；匹配场固定高手）</label>
+            <div class="row" style="gap:8px">
+              <button type="button" class="mode-toggle" data-diff="easy">🌱 入门</button>
+              <button type="button" class="mode-toggle" data-diff="normal">🌿 进阶</button>
+              <button type="button" class="mode-toggle active" data-diff="hard">🌳 高手</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>昵称</label>
+            <input id="input-name" maxlength="12" placeholder="最多 12 个字" />
+          </div>
+          <div class="field">
+            <label>房间号（≥6 位，相同房间号进同一房间）</label>
+            <div class="row">
+              <input id="input-room" maxlength="24" placeholder="例如 k7m2xq9p" />
+              <button id="btn-random" title="随机房间号" style="flex:0 0 auto">随机</button>
+            </div>
+          </div>
+          <button class="primary" id="btn-enter" style="width:100%">进入房间</button>
+        </div>
+        <details class="rules-wrap">
+          <summary>玩法说明</summary>
+          <div class="rules">
+            <b>斗地主</b>：叫地主 → 抢地主 → 加倍 → 出牌；每抢一次倍数 ×2，明牌 ×5 或 ×2，
+            底牌牌型 ×2~4，每个炸弹 ×2，春天 ×2，先出完的一方获胜。<br />
+            <b>跑得快</b>：48 张牌（去大小王、3 张 2、1 张 A）每人 16 张，持♠3者先出且首手必须含♠3；
+            有大必出不能过，连对两对起，先出完者胜，输家按剩余张数计分（剩 1 张保本、全关翻倍），
+            每个炸弹倍数 ×2。<br />
+            <b>四人斗地主</b>：两副牌每人 25 张 + 8 底牌，叫分 1/2/3 定地主（1 打 3）；无三带一/四带二，
+            三张和飞机只能带对，炸弹不能带牌；炸弹张数多者大，四王「天尊」最大；
+            5/6 炸 ×2、7/8 炸 ×3、天尊 ×4；地主得分 3 倍底分。<br />
+            <b>2V2组队</b>：两副牌去掉 3/4/5 共 84 张每人 21 张，对家组队；随机先手，后手队各可弃 1 张；
+            队友互相看牌；炸弹阶梯 四炸&lt;双王炸&lt;五炸&lt;六炸&lt;三王炸&lt;七炸&lt;八炸&lt;四王炸；
+            任一队员出完即全队胜。<br />
+            <b>公平性</b>：洗牌与发牌全部在服务端完成，你的手牌只有你自己能收到；出牌由服务端校验。
+          </div>
+        </details>
+      </main>
+    </section>
+
+    <!-- 自建房大厅 -->
+    <section class="screen" id="screen-hall">
+      <div class="casual-bar">
+        <button class="ghost" id="hall-back"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>大厅</button>
+        <span class="casual-bar__title">自建房大厅</span>
+        <span class="spacer"></span>
+        <button class="ghost" id="hall-join-btn">加入房间</button>
+        <button class="primary hall-create" id="hall-create">+ 创建房间</button>
+      </div>
+      <main class="custom-stage">
+        <div class="hall-join" id="hall-join-panel" style="display:none">
+          <div class="field">
+            <label>房间码（好友的房间号）</label>
+            <input id="hall-join-room" maxlength="24" placeholder="输入房间码" />
+          </div>
+          <div class="field">
+            <label>你的昵称</label>
+            <input id="hall-join-name" maxlength="12" placeholder="最多 12 个字" />
+          </div>
+          <div class="row" style="gap:8px">
+            <button class="primary" id="hall-join-go" style="flex:1">进入房间</button>
+            <button class="ghost" id="hall-join-cancel" style="flex:0 0 auto">取消</button>
+          </div>
+        </div>
+        <div class="hall-list" id="hall-list"></div>
+      </main>
+    </section>
+
+    <!-- 牌局记录浮层 -->
+    <div class="overlay" id="overlay-history">
+      <div class="result-card" style="max-width:560px">
+        <h2 id="hist-title"><svg class="icon" style="width:18px;height:18px;vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5.5" y="3.5" width="13" height="17" rx="2"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg> 我的牌局</h2>
+        <div class="hist-list" id="hist-list"></div>
+        <div class="row">
+          <button class="primary" id="btn-hist-close">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 排行榜浮层 -->
+    <div class="overlay" id="overlay-lb">
+      <div class="result-card" style="max-width:560px">
+        <h2><svg class="icon" style="width:18px;height:18px;vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5h9V9a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6H4.8A2.6 2.6 0 0 0 7.6 8.6M16.5 6h2.7a2.6 2.6 0 0 1-2.8 2.6"/><path d="M12 13.5V16M9 19.5h6M10 16h4"/></svg> 欢乐豆排行榜</h2>
+        <div class="hist-list lb-list" id="lb-list"></div>
+        <div class="row">
+          <button class="primary" id="btn-lb-close">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 回放浮层 -->
+    <div class="overlay" id="overlay-replay">
+      <div class="result-card" style="max-width:640px">
+        <h2><svg class="icon" style="width:18px;height:18px;vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M10 8.6l5.4 3.4-5.4 3.4z"/></svg> 牌局回放</h2>
+        <div class="rp-meta" id="rp-meta"></div>
+        <div class="rp-stage" id="rp-stage"></div>
+        <div class="rp-progress" id="rp-progress"></div>
+        <div class="row rp-controls">
+          <button class="ghost" id="rp-prev">上一步</button>
+          <button class="primary" id="rp-auto">自动播放</button>
+          <button class="ghost" id="rp-next">下一步</button>
+          <button class="ghost" id="rp-close">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 牌桌 ==================== -->
+    <section class="screen" id="screen-table">
+      <div id="table">
+        <div class="topbar">
+          <span class="room" id="tb-room">房间 —</span>
+          <button class="ghost" id="btn-invite" style="display:none;padding:5px 10px;font-size:12px" title="复制邀请链接，发给好友打开即可加入本房间"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.2"/><circle cx="17.5" cy="5.5" r="2.2"/><circle cx="17.5" cy="18.5" r="2.2"/><path d="M8 11l7.4-4.4M8 13l7.4 4.4"/></svg>邀请</button>
+          <span class="pill pill--room" id="tb-roomtype">初级场</span>
+          <span class="pill" id="tb-base">底分 1</span>
+          <span class="pill pill--phase" id="tb-phase">等待中</span>
+          <span class="pill pill--mult" id="tb-mult" title="点击查看倍数明细">倍数 1</span>
+          <span class="spacer"></span>
+          <span class="pill" id="tb-conn">连接中…</span>
+          <button class="ghost" id="btn-mute" style="padding:5px 8px;font-size:13px" title="音效开关"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3.2l4.8 3.8V6.2L7.2 10z"/><path d="M15.4 9.4a3.8 3.8 0 0 1 0 5.2"/><path d="M17.6 7.2a7 7 0 0 1 0 9.6"/></svg></button>
+          <button class="ghost" id="btn-counter" style="padding:5px 10px;font-size:12px" title="记牌器开关（记住本机偏好）">记牌器</button>
+          <button class="ghost" id="btn-start" style="display:none;padding:5px 12px;font-size:12px"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="8.5" width="14" height="10" rx="2.5"/><circle cx="12" cy="4.6" r="1.2"/><path d="M12 5.8v2.7"/><circle cx="9.4" cy="13.2" r="1" fill="currentColor" stroke="none"/><circle cx="14.6" cy="13.2" r="1" fill="currentColor" stroke="none"/><path d="M9.8 16.2h4.4"/></svg>补机器人开局</button>
+          <button class="ghost" id="btn-trustee" style="padding:5px 12px;font-size:12px" title="托管后由系统自动出牌，随时可取消">托管</button>
+          <button class="ghost" id="btn-leave" style="padding:5px 12px;font-size:12px">退出</button>
+        </div>
+
+        <!-- 倍数明细 -->
+        <div class="mult-panel" id="mult-panel">
+          <div class="mult-panel__title">倍数明细</div>
+          <div class="mult-panel__rows" id="mult-rows"></div>
+        </div>
+
+        <!-- 记牌器：整条横向铺开，避免压住两侧座位 -->
+        <div class="counter" id="counter" style="display:none"></div>
+
+        <!-- 掼蛋：级牌横幅（第几副 / 本局打 X / 两队 2→A 进度 / 逢人配）。
+             放在记牌器下方的流内位置：绝对定位会压在记牌器条上（实测两条撞在一起）。 -->
+        <div class="gd-banner" id="gd-banner" hidden></div>
+        <!-- 掼蛋：进贡 / 还贡面板（轮到的座位在中央操作，浮在桌面中央） -->
+        <div class="gd-tribute" id="gd-tribute" hidden></div>
+
+        <div class="middle">
+          <!-- 对家（四人模式）：顶中头像卡 -->
+          <div class="seat seat--side seat--top" id="seat-top" style="display:none">
+            <div class="seat__frame">
+              <div class="seat__avatar">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <circle cx="12" cy="8.4" r="3.6"/>
+                  <path d="M4.8 20c1.1-3.6 3.9-5.4 7.2-5.4s6.1 1.8 7.2 5.4"/>
+                </svg>
+              </div>
+              <span class="seat__count" id="count-top">—</span>
+              <span class="badge" id="badge-top" style="display:none"></span>
+            </div>
+            <div class="seat__name" id="name-top">等待加入</div>
+            <div class="seat__chips">
+              <span class="chip chip--beans" id="beans-top">—</span>
+              <span class="chip chip--double" id="double-top" style="display:none"></span>
+              <span class="chip chip--ming" id="ming-top" style="display:none">明牌</span>
+            </div>
+            <div class="seat__bubble" id="bubble-top"></div>
+          </div>
+
+          <!-- 左家：左上角头像卡 -->
+          <div class="seat seat--side seat--left" id="seat-left">
+            <div class="seat__frame">
+              <div class="seat__avatar">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <circle cx="12" cy="8.4" r="3.6"/>
+                  <path d="M4.8 20c1.1-3.6 3.9-5.4 7.2-5.4s6.1 1.8 7.2 5.4"/>
+                </svg>
+              </div>
+              <span class="seat__count" id="count-left">—</span>
+              <span class="badge" id="badge-left" style="display:none"></span>
+            </div>
+            <div class="seat__name" id="name-left">等待加入</div>
+            <div class="seat__chips">
+              <span class="chip chip--beans" id="beans-left">—</span>
+              <span class="chip chip--double" id="double-left" style="display:none"></span>
+              <span class="chip chip--ming" id="ming-left" style="display:none">明牌</span>
+            </div>
+            <div class="seat__bubble" id="bubble-left"></div>
+          </div>
+
+          <!-- 左家出牌区 -->
+          <div class="played played--left" id="played-left"></div>
+
+          <!-- 中央：底牌 + 中央出牌区 -->
+          <div class="center">
+            <div class="center__label" id="bottom-row">底牌 <b id="bottom-label"></b></div>
+            <div class="bottom-cards" id="bottom-cards"></div>
+            <div class="lastplay" id="lastplay"></div>
+            <div class="timer" id="timer"></div>
+          </div>
+
+          <!-- 右家出牌区 -->
+          <div class="played played--right" id="played-right"></div>
+
+          <!-- 右家：右上角头像卡 -->
+          <div class="seat seat--side seat--right" id="seat-right">
+            <div class="seat__frame">
+              <div class="seat__avatar">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <circle cx="12" cy="8.4" r="3.6"/>
+                  <path d="M4.8 20c1.1-3.6 3.9-5.4 7.2-5.4s6.1 1.8 7.2 5.4"/>
+                </svg>
+              </div>
+              <span class="seat__count" id="count-right">—</span>
+              <span class="badge" id="badge-right" style="display:none"></span>
+            </div>
+            <div class="seat__name" id="name-right">等待加入</div>
+            <div class="seat__chips">
+              <span class="chip chip--beans" id="beans-right">—</span>
+              <span class="chip chip--double" id="double-right" style="display:none"></span>
+              <span class="chip chip--ming" id="ming-right" style="display:none">明牌</span>
+            </div>
+            <div class="seat__bubble" id="bubble-right"></div>
+          </div>
+        </div>
+
+        <div class="bottom">
+          <div class="teammate" id="teammate-box" style="display:none"></div>
+          <div class="phase-actions" id="phase-actions"></div>
+          <div class="my-played" id="played-me"></div>
+          <div class="myinfo">
+            <div class="seat__frame seat__frame--me">
+              <div class="seat__avatar" id="avatar-me">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <circle cx="12" cy="8.4" r="3.6"/>
+                  <path d="M4.8 20c1.1-3.6 3.9-5.4 7.2-5.4s6.1 1.8 7.2 5.4"/>
+                </svg>
+              </div>
+              <span class="badge" id="badge-me" style="display:none"></span>
+            </div>
+            <span class="seat__count" id="my-role">—</span>
+            <span class="pill strength-chip" id="strength-chip" style="display:none" title="根据大牌、炸弹等估算的手牌强度（0~100）"></span>
+            <span class="chip chip--beans" id="beans-me">—</span>
+            <span id="my-name">我</span>
+            <span class="spacer" style="flex:1"></span>
+            <button class="ghost btn-ming" id="btn-ming" style="display:none"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8c.6 2.7-4.2 4.7-4.2 8.9a6.2 6.2 0 0 0 12.4 0c0-2.1-1-3.7-2.3-4.9-.2 1.5-1 2.5-2.4 2.8.9-2.6-.4-5.3-3.5-6.8z"/></svg>明牌 ×<span id="ming-factor">5</span></button>
+            <div class="chat-box">
+              <div class="chat-log" id="chat-log"></div>
+              <input class="chat-input" id="chat-input" maxlength="60" placeholder="说点什么…" />
+            </div>
+            <div class="quick-chat" id="quick-chat"></div>
+          </div>
+          <div class="seat__bubble bubble--me" id="bubble-me"></div>
+          <div class="hand-viewport" id="my-hand-vp">
+            <div class="hand" id="my-hand"></div>
+          </div>
+
+          <div class="actions">
+            <button id="btn-hint">提示</button>
+            <button id="btn-pass">不出</button>
+            <button class="primary" id="btn-play">出牌</button>
+            <span class="spacer"></span>
+            <div class="actions-side">
+              <button id="btn-aitrustee" class="ghost" style="padding:5px 12px;font-size:12px" title="AI 托管：填写你自己的 API 地址/Key/模型，由大模型代打（欢乐豆输赢减半）">🤖 AI托管</button>
+              <button id="btn-clear" class="ghost">清空选择</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="fx-layer" aria-hidden="true"></div>
+      <div id="deal-layer" aria-hidden="true"></div>
+    </section>
+
+    <!-- ==================== 休闲小游戏 · 24 点 ==================== -->
+    <section class="screen" id="screen-24">
+      <div class="casual-bar">
+        <button class="ghost" id="c24-back"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>大厅</button>
+        <span class="casual-bar__title">24 点</span>
+        <span class="spacer"></span>
+        <div class="diff" id="c24-diff">
+          <button data-max="10" class="active">简单</button>
+          <button data-max="13">普通</button>
+        </div>
+        <span class="pill" id="c24-streak">连胜 0</span>
+        <span class="pill" id="c24-solved">已解 0</span>
+        <span class="pill pill--timer" id="c24-timer">00:00</span>
+        <button class="ghost" id="c24-online" title="和好友联机抢答（2~4 人）">🌐 联机</button>
+        <button class="ghost" id="c24-new">换一题</button>
+      </div>
+      <div class="c24-wrap">
+        <div class="c24-tip" id="c24-tip">点一张牌 → 选运算符 → 再点一张牌</div>
+        <div class="c24-cards" id="c24-cards"></div>
+        <div class="c24-ops" id="c24-ops">
+          <button data-op="+">＋</button>
+          <button data-op="-">−</button>
+          <button data-op="*">×</button>
+          <button data-op="/">÷</button>
+        </div>
+        <div class="c24-actions">
+          <button class="ghost" id="c24-undo">撤销</button>
+          <button class="ghost" id="c24-reset">重来</button>
+          <button class="ghost" id="c24-answer">看答案</button>
+        </div>
+        <div class="c24-log" id="c24-log"></div>
+      </div>
+    </section>
+
+
+    <!-- ==================== 休闲小游戏 · 联机（24 点抢答 / 蜘蛛竞速） ==================== -->
+    <section class="screen" id="screen-online">
+      <div class="casual-bar">
+        <button class="ghost" id="co-back"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>大厅</button>
+        <span class="casual-bar__title" id="co-title">联机</span>
+        <span class="spacer"></span>
+        <span class="pill" id="co-roompill" style="display:none">房间 —</span>
+        <button class="ghost" id="co-leave" style="display:none">退出房间</button>
+      </div>
+      <div class="co-body" id="co-body"></div>
+      <div class="co-feed" id="co-feed"></div>
+    </section>
+  </div>
+
+  <!-- 结算浮层 -->
+  <div class="overlay" id="overlay-result">
+    <div class="result-card">
+      <h2 id="res-title">本局结束</h2>
+      <p class="act-sub" id="res-sub"></p>
+      <div class="score-list" id="res-scores"></div>
+      <div class="mult-breakdown" id="res-breakdown"></div>
+      <p style="color:var(--muted);font-size:12px;margin:4px 0 0" id="res-luck"></p>
+      <p class="res-rank" id="res-rank"></p>
+      <!-- 掼蛋：未过 A 时 6 秒后自动开下一副（倒计时 + 进贡预告） -->
+      <p class="gd-next-line" id="gd-next-line" hidden></p>
+      <div class="row">
+        <button class="primary" id="btn-again">再来一局</button>
+        <button class="ghost" id="btn-exit">离开房间</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+
+
+
+</body>
+</html>
