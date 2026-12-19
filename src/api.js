@@ -645,13 +645,6 @@ export async function handleApi(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/api/, "") || "/";
 
-  // Captcha is intentionally disabled in this clone.
-  if (path === "/captcha/config") {
-    return json({ disabled: true, providers: {}, policy: { normal: [], elevated: [], hourly: [] } });
-  }
-  if (path === "/captcha/status") return json({ need: false, providers: [] });
-  if (path === "/captcha/verify") return json({ ok: true });
-
   if (request.method === "GET" || request.method === "HEAD") {
     if (path === "/rooms") return json(ROOMS);
     return handleGetApi(env, path);

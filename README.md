@@ -1,21 +1,22 @@
-# card.ffobb.top 复刻版（Cloudflare Workers）
+# 棋牌与休闲游戏站（Cloudflare Workers）
 
-一个可在 Cloudflare Workers 上运行的全栈复刻：前端沿用原站页面与样式（`public/`），后端完全重写为
-Worker + Durable Objects + D1。按要求不实现 ACE 反作弊、请求限速与人机验证；任务、成就、限时活动与观战功能已从前后端彻底移除。
+一个可在 Cloudflare Workers 上运行的全栈复刻项目：前端沿用原站 `card.ffobb.top` 的页面与样式（`public/`，当前站点域名为
+`card.zhuyanyu.dpdns.org`），后端完全重写为 Worker + Durable Objects + D1。按要求不实现 ACE 反作弊、请求限速与
+人机验证；任务、成就、限时活动、观战以及 AI 托管均已从前后端移除。
 
 ## 快速开始（本地）
 
 ```bash
 npm install
-npm run dev          # http://127.0.0.1:8787
-npm test             # 牌型 / 玩法规则单元测试
+npm run dev          # http://127.0.0.1:8787，仅使用本地状态
+npm test             # 牌型 / 玩法规则 / DO 快照恢复单元测试
 ```
 
-`wrangler.jsonc` 里的 D1 绑定 `DB` 已指向数据库 `card`（`database_id = 1a51a681-b5a2-4970-a202-c16fdedda2db`），
-并带 `"remote": true`，因此本地 `wrangler dev` 会直接读写线上 D1。首次请求会自动执行幂等建表 DDL（`src/db.js`），
-也可以显式跑迁移（见下）。注册不需要验证码。
+`wrangler.jsonc` 里的 D1 绑定 `DB` 指向数据库 `card`（`database_id = 1a51a681-b5a2-4970-a202-c16fdedda2db`），
+本地 `npm run dev`（`wrangler dev --local --port 8787`）默认只读写 `.wrangler/state` 下的本地 D1，不会触碰线上数据。
+首次请求会自动执行幂等建表 DDL（`src/db.js`），也可以先显式跑迁移 `npm run db:migrate:local`。注册 / 登录不需要验证码。
 
-端到端冒烟脚本（需先启动 `npm run dev`）：
+端到端冒烟脚本（需先启动本地 `npm run dev`）：
 
 ```bash
 node scripts/smoke-ws.mjs            # 斗地主整局 + 24 点整场
@@ -38,16 +39,15 @@ npm run deploy              # 发布 Worker 与 public/ 下的全部静态资源
 - `run_worker_first: ["/api/*"]`：API 与 WebSocket 请求先进入 Worker
 - D1 绑定 `DB`、Durable Object 绑定 `ROOM` / `CASUAL`（SQLite-backed，免费计划可用）
 - WebSocket 路由：`/api/room/:roomId/ws`（棋牌房间）、`/api/casual/:roomId/ws`（休闲房间）
-
-绑定自定义域名（可选）：在 Cloudflare Dashboard 的 Workers → 该 Worker → Settings → Domains & Routes 添加；
-或取消 `wrangler.jsonc` 中 `routes` 的注释并填写自己的域名。
+- 自定义域名路由：`card.zhuyanyu.dpdns.org`（`custom_domain: true`）；换成自己的域名时修改 `routes` 里的 `pattern` 即可
 
 ## 功能范围
 
 ### 前端与账号
 
-- **前端复刻**：`public/index.html`、`style.css`、`app.js` 及 `/vendor/*` 引擎资源镜像自原站，仅移除了 Cloudflare 注入脚本、
-  外部字体、ACE 触发入口，以及任务 / 成就 / 限时活动 / 观战相关的 DOM 与逻辑；页面与视觉保持原样。
+- **前端复刻**：`public/index.html`、`style.css`、`app.js` 及 `/vendor/*` 引擎资源沿用原站，移除了 Cloudflare 注入脚本、
+  外部字体、ACE 触发入口、任务 / 成就 / 限时活动 / 观战相关的 DOM 与逻辑，并清理了已废弃的 CAPTCHA 验证码区域与重试、
+  AI 托管按钮与协议分支、农场（`pve`）遗留 UI 分支；保留现有页面与视觉风格。
 - **账号**：注册（送 3000 欢乐豆）、登录、登出、会话恢复、改昵称；PBKDF2-SHA256 密码哈希，30 天会话。
 - **欢乐豆经济**：每日签到、破产救济、排行榜（财富 / 段位 / 赛季）、对局结算写库。
 - **匹配与房间**：初级/中级/高级/癞子场；真实双人匹配、等待 5 秒自动补机器人开局；自建房 6~24 位房间码、
@@ -80,17 +80,21 @@ npm run deploy              # 发布 Worker 与 public/ 下的全部静态资源
 - **四川麻将（血战到底）**：定缺、摸打、碰、明杠 / 暗杠 / 补杠、抢杠胡、点炮 / 自摸 / 一炮多响、番型计算、查花猪 / 查大叫、刮风下雨结算。
 - **军棋经典（junqi_std）**：双方布阵协议（`deploy` 提交 25 枚棋子布局）、铁路 / 公路移动、行营与兵站、工兵挖雷、炸弹同归、司令阵亡亮旗、夺旗判胜。
 
-### 棋类引擎（客户端 WASM）
+### 棋类引擎与兜底
 
 `public/vendor/` 已镜像 `pikafish`（`pikafish.js`、`pikafish.wasm`、`pikafish.nnue.zip.p0/p1`）与
 `stockfish`（`stockfish.js`、`stockfish.wasm`、`stockfish.nnue.zip.p0~p7`）。前端通过
 `/pikafish-worker.js`、`/stockfish-worker.js` 在浏览器 Worker 中加载引擎与 NNUE 权重，搜索出着法后经
 WebSocket `bot-move` 提交，由服务端做轮次与合法性权威校验。
 
+服务端不包含 Pikafish / Stockfish 等棋类搜索引擎，也没有「服务端 4.5 秒搜索」。若浏览器引擎 15 秒内未提交 `bot-move`，
+`CasualDO.scheduleEngineFallback()` 会调用对应棋类规则的 `botMove()` 走一步合法兜底着法，避免对局卡死。
+
 ### 明确未实现（按需求）
 
-- ACE 反作弊（服务端不产生作弊事件，前端已删除 ACE 触发入口与 overlay 代码）。
-- 请求限速、人机验证（`/api/captcha/config` 返回 `disabled: true`，注册 / 登录 / 开局直接通过）。
+- ACE 反作弊（服务端不产生作弊事件，前端已删除 ACE 触发入口与 overlay 逻辑）。
+- 请求限速、人机验证 CAPTCHA（`/api/captcha/*` 桩路由与前端验证码 DOM / 重试逻辑均已删除，注册 / 登录 / 开局直接通过）。
+- AI 托管（前端按钮与状态、后端 `ai` / `ai-test` / `aitrustee` 分支及相关样式均已删除；断线时的系统托管 `trustee` 保留）。
 - 任务与成就系统、限时活动、观战（前后端代码与接口均已移除）。
 
 ## 目录
@@ -100,6 +104,10 @@ public/                      前端镜像（index.html / style.css / app.js / lo
 migrations/0001_init.sql     D1 表结构
 src/index.js                 Worker 入口：路由、静态资源、WebSocket 分发
 src/api.js                   账号 / 豆 / 排行榜 / 匹配 / 好友 / 历史等 REST API
+src/constants.js             房间档位、游戏列表、段位等常量
+src/db.js                    D1 幂等建表
+src/http.js                  JSON 响应与 HttpError
+src/snapshot.js              Durable Object 状态快照编解码与引擎恢复
 src/room.js                  RoomDO：棋牌房间 Durable Object
 src/casual.js                CasualDO：休闲房间 Durable Object
 src/games/cards.js           牌 id 模型、经典牌型求值、比较、提示
@@ -108,14 +116,16 @@ src/games/ddz.js             三人斗地主引擎（含癞子场）
 src/games/other.js           跑得快、四人斗地主、2V2、掼蛋引擎
 src/games/casual.js          24 点、五子棋、围棋、象棋、国象、飞行棋、翻棋、军棋经典
 src/games/mahjong.js         四川麻将血战到底
-test/                        Node 单元测试（牌型、癞子、2V2、掼蛋、24 点）
+test/                        Node 单元测试（牌型、癞子、2V2、掼蛋、24 点、快照恢复）
 scripts/                     本地端到端冒烟脚本
 ```
 
 ## 已知限制
 
-- 房间状态保存在 Durable Object 内存中（依赖活跃 WebSocket 保活），对象被回收后房间不会恢复；刷新页面短时间内可用
-  localStorage 保存的 token 重连。
+- 房间与对局状态通过 `src/snapshot.js` 快照持久化到 Durable Object storage，对象被回收 / 重启后会从快照恢复座位与对局引擎：
+  所有 WebSocket 需客户端重连，非机器人座位恢复为离线；棋牌房间对局中的离线座位会自动启用系统托管（`trustee`），
+  客户端用 localStorage 中保存的 token 重连后自动取消。大厅内未重连的座位会在 20 秒（棋牌）/ 8 秒（休闲）后被清理，
+  空房间的快照同时删除。快照不保存连接；24 点回合剩余时间与结算广播延迟按剩余时间重建，其余瞬时节奏（如机器人思考延迟）按当前规则重新调度。
 - 房间码允许自定，未做敏感词与防猜限制（不设限速是有意为之）。
-- 棋类人机依赖浏览器 Worker 计算：极旧的浏览器不支持 module worker 时会退回服务端引擎 / 等待策略。
-- 机器人思考时间 0.62 秒，四人棋牌整局时间较长，冒烟脚本对四人局需放宽超时。
+- 棋类人机依赖浏览器 Worker 计算：浏览器不支持 module worker 或引擎 15 秒内未返回时，退回服务端规则级 `botMove()` 合法兜底着法（不是完整搜索）。
+- 机器人思考时间：棋牌房间约 0.62 秒；休闲玩法普通约 0.6~1.0 秒，24 点按难度约 1.8~6.3 秒；四人棋牌整局时间较长，冒烟脚本对四人局需放宽超时。

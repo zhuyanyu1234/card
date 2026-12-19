@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Full-stack replica of card.ffobb.top on Cloudflare Workers + Durable Objects + D1 (no ACE, no rate limits, no CAPTCHA).",
+  "description": "Full-stack card & casual games site on Cloudflare Workers + Durable Objects + D1 (no ACE, no rate limits, no CAPTCHA).",
   "scripts": {
     "dev": "wrangler dev --local --port 8787",
     "deploy": "wrangler deploy",

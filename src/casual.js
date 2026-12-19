@@ -1,6 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
 import { CASUAL_GAMES, GAME_NAMES } from "./constants.js";
 import { CasualGame } from "./games/casual.js";
+import {
+  SNAPSHOT_VERSION,
+  encodeValue,
+  decodeValue,
+  snapshotCasualEngine,
+  restoreCasualEngine,
+} from "./snapshot.js";
+
+const STORAGE_KEY = "casual-state";
 
 const BOT_NAMES = ["AI·小惠", "AI·小勇", "AI·小静", "AI·小强", "AI·小美", "AI·小刚"];
 
@@ -26,6 +35,110 @@ export class CasualDO extends DurableObject {
     this.engine = null;
     this.botTimers = new Map();
     this.gameTimers = new Set();
+    this.pendingRoundTimer = null;
+    this.pendingOver = null;
+    // 从 Durable Object storage 恢复房间与对局；阻塞并发请求直到恢复完成。
+    this.ctx.blockConcurrencyWhile(async () => {
+      await this.restoreState();
+    });
+  }
+
+  async restoreState() {
+    try {
+      const snap = await this.ctx.storage.get(STORAGE_KEY);
+      if (!snap || snap.v !== SNAPSHOT_VERSION) return;
+      const room = decodeValue(snap.room);
+      const players = decodeValue(snap.players);
+      if (!room || typeof room.roomId !== "string" || !Array.isArray(players)) {
+        await this.ctx.storage.delete(STORAGE_KEY);
+        return;
+      }
+      this.room = room;
+      this.players = players.filter((p) => p && p.id);
+      if (!this.players.length) {
+        this.room = null;
+        await this.ctx.storage.delete(STORAGE_KEY);
+        return;
+      }
+      for (const p of this.players) if (!p.isBot) p.connected = false;
+      this.engine = restoreCasualEngine(snap.engine, this.room.game, this.players, {
+        goSize: this.room.goSize,
+        botDifficulty: this.room.botDifficulty,
+      });
+      if (this.room.phase === "playing" && !this.engine) this.room.phase = "lobby";
+      if (this.room.phase === "playing" && this.engine) {
+        if (snap.pendingOver && snap.pendingOver.over) {
+          // 结算广播前的短暂延迟内对象被回收：按剩余时间补发结算。
+          this.pendingOver = decodeValue(snap.pendingOver);
+          const remain = Math.max(0, Number(this.pendingOver.due || 0) - Date.now());
+          const timer = setTimeout(() => {
+            this.gameTimers.delete(timer);
+            const over = this.pendingOver && this.pendingOver.over;
+            if (over) this.finishOver(over).catch((err) => console.error("casual finishOver failed", err));
+          }, remain);
+          this.gameTimers.add(timer);
+        } else {
+          this.scheduleBots(this.currentBotIds());
+          this.scheduleEngineFallback();
+          if (this.room.game === "c24" && snap.pendingRoundTimer && typeof snap.pendingRoundTimer.kind === "string") {
+            const remain = Math.max(0, Number(snap.pendingRoundTimer.due || 0) - Date.now());
+            this.scheduleRoundTimer(snap.pendingRoundTimer.kind, remain);
+          }
+        }
+      } else if (this.room.phase === "lobby") {
+        for (const p of this.players) {
+          if (!p.isBot && !p.connected) this.scheduleLobbyReap(p);
+        }
+      }
+    } catch (err) {
+      console.error("casual restore failed", err);
+    }
+  }
+
+  async persist() {
+    try {
+      if (!this.room) {
+        await this.ctx.storage.delete(STORAGE_KEY);
+        return;
+      }
+      await this.ctx.storage.put(STORAGE_KEY, {
+        v: SNAPSHOT_VERSION,
+        room: encodeValue(this.room),
+        players: encodeValue(this.players),
+        engine: snapshotCasualEngine(this.engine),
+        pendingRoundTimer: this.pendingRoundTimer ? { ...this.pendingRoundTimer } : null,
+        pendingOver: this.pendingOver ? encodeValue(this.pendingOver) : null,
+      });
+    } catch (err) {
+      console.error("casual persist failed", err);
+    }
+  }
+
+  scheduleLobbyReap(p, delay = 8000) {
+    const timer = setTimeout(() => {
+      this.gameTimers.delete(timer);
+      if (!p.connected && this.room && this.room.phase === "lobby") {
+        this.removePlayer(p.id, null).catch((err) => console.error("casual lobby cleanup failed", err));
+      }
+    }, delay);
+    this.gameTimers.add(timer);
+  }
+
+  scheduleRoundTimer(kind, delay) {
+    const timer = setTimeout(async () => {
+      this.gameTimers.delete(timer);
+      if (this.pendingRoundTimer && this.pendingRoundTimer.kind === kind) this.pendingRoundTimer = null;
+      if (!this.engine || !this.room || this.room.phase !== "playing") return;
+      try {
+        const next = this.engine.onRoundTimer(kind);
+        if (next) await this.handleTimerResult(next);
+        await this.persist();
+      } catch (err) {
+        console.error("casual round timer failed", err);
+      }
+    }, Math.max(0, delay));
+    this.pendingRoundTimer = { kind, due: Date.now() + Math.max(0, delay) };
+    this.gameTimers.add(timer);
   }
 
   async fetch(request) {
@@ -95,7 +208,7 @@ export class CasualDO extends DurableObject {
       players: this.players.slice().sort((a, b) => a.seat - b.seat).map((p) => ({
         id: p.id, name: p.name, seat: p.seat, ready: !!p.ready, host: p.host,
         connected: !!p.connected, score: p.score || 0, found: p.found || 0,
-        isBot: !!p.isBot, ai: !!p.ai, ...(this.room.game === "mahjong" ? { beans: 3000 } : {}),
+        isBot: !!p.isBot, ...(this.room.game === "mahjong" ? { beans: 3000 } : {}),
       })),
     };
   }
@@ -121,7 +234,8 @@ export class CasualDO extends DurableObject {
       if (this.room.phase !== "lobby") return;
       me.ready = !me.ready;
       this.sendLobby();
-      if (this.players.length >= 2 && this.players.every((p) => p.ready || p.isBot)) this.beginGame();
+      if (this.players.length >= 2 && this.players.every((p) => p.ready || p.isBot)) await this.beginGame();
+      else await this.persist();
       return;
     }
     if (msg.t === "opts") {
@@ -132,6 +246,7 @@ export class CasualDO extends DurableObject {
         for (const p of this.players) if (p.isBot) p.botDifficulty = msg.difficulty;
       }
       this.sendLobby();
+      await this.persist();
       return;
     }
     if (msg.t === "addbot") {
@@ -141,7 +256,7 @@ export class CasualDO extends DurableObject {
     }
     if (msg.t === "start") {
       if (me.id !== this.room.hostId || this.room.phase !== "lobby") return;
-      this.beginGame();
+      await this.beginGame();
       return;
     }
     if (msg.t === "again") {
@@ -153,10 +268,6 @@ export class CasualDO extends DurableObject {
     if (msg.t === "emote") {
       const text = String(msg.text || "").slice(0, 30);
       if (text) this.broadcast({ t: "emote", name: me.name, text });
-      return;
-    }
-    if (msg.t === "aitrustee") {
-      this.send(ws, { t: "error", msg: "本克隆未配置 AI 代打模型" });
       return;
     }
     if (this.room.phase !== "playing" || !this.engine) {
@@ -207,6 +318,7 @@ export class CasualDO extends DurableObject {
       this.sendLobby();
       this.broadcast({ t: "info", msg: `${p.name} 重新连接了` });
       if (this.room.phase === "playing" && this.engine) this.sendBoardTo(p);
+      await this.persist();
       return;
     }
     if (this.room.phase !== "lobby") {
@@ -224,7 +336,7 @@ export class CasualDO extends DurableObject {
     const host = this.players.length === 0;
     p = {
       id: "c" + randHex(14), token: randHex(14), name, seat,
-      ready: false, host, connected: true, score: 0, found: 0, isBot: false, ai: false,
+      ready: false, host, connected: true, score: 0, found: 0, isBot: false,
       botDifficulty: this.room.botDifficulty,
     };
     this.players.push(p);
@@ -238,6 +350,7 @@ export class CasualDO extends DurableObject {
     });
     this.broadcast({ t: "info", msg: `${name} 进入了房间` });
     this.sendLobby();
+    await this.persist();
   }
 
   addBot() {
@@ -249,11 +362,12 @@ export class CasualDO extends DurableObject {
       id: "b" + randHex(14), token: randHex(14),
       name: BOT_NAMES[this.players.length % BOT_NAMES.length], seat,
       ready: true, host: false, connected: true, score: 0, found: 0,
-      isBot: true, ai: false, botDifficulty: this.room.botDifficulty,
+      isBot: true, botDifficulty: this.room.botDifficulty,
     };
     this.players.push(bot);
     this.broadcast({ t: "info", msg: `${bot.name}（人机）加入了房间` });
     this.sendLobby();
+    this.persist();
     return bot;
   }
 
@@ -307,6 +421,7 @@ export class CasualDO extends DurableObject {
         this.sendLobby();
       }
     }
+    await this.persist();
   }
 
   startC24Round() {
@@ -403,17 +518,13 @@ export class CasualDO extends DurableObject {
     if (res.board) this.broadcastBoard();
     if (res.roundTimer) {
       const { delay, kind } = res.roundTimer;
-      const timer = setTimeout(() => {
-        this.gameTimers.delete(timer);
-        if (!this.engine || this.room.phase !== "playing") return;
-        const next = this.engine.onRoundTimer(kind);
-        if (next) this.handleTimerResult(next);
-      }, delay);
-      this.gameTimers.add(timer);
+      this.scheduleRoundTimer(kind, delay);
     }
     if (res.over) {
       const over = res.over;
       const delay = res.delayBeforeOver || 600;
+      this.pendingOver = { over, due: Date.now() + delay };
+      await this.persist();
       await new Promise((r) => setTimeout(r, delay));
       await this.finishOver(over);
     }
@@ -423,6 +534,7 @@ export class CasualDO extends DurableObject {
       this.scheduleBots(this.currentBotIds().filter((id) => !this.botTimers.has(id) && id !== actor.id));
       this.scheduleEngineFallback();
     }
+    await this.persist();
   }
 
   /** Fallback only: if no browser engine submits a move in time, play a legal server move. */
@@ -460,7 +572,7 @@ export class CasualDO extends DurableObject {
     return { t: "resign" };
   }
 
-  handleTimerResult(next) {
+  async handleTimerResult(next) {
     if (Array.isArray(next.broadcast)) this.broadcastAll(next.broadcast);
     if (next.round) {
       this.room.roundIndex = next.round.index;
@@ -470,22 +582,20 @@ export class CasualDO extends DurableObject {
     }
     if (next.roundTimer) {
       const { delay, kind } = next.roundTimer;
-      const timer = setTimeout(() => {
-        this.gameTimers.delete(timer);
-        if (!this.engine || this.room.phase !== "playing") return;
-        const r = this.engine.onRoundTimer(kind);
-        if (r) this.handleTimerResult(r);
-      }, delay);
-      this.gameTimers.add(timer);
+      this.scheduleRoundTimer(kind, delay);
     }
     if (next.over) {
       const over = next.over;
+      const delay = next.delayBeforeOver || 400;
+      this.pendingOver = { over, due: Date.now() + delay };
       const timer = setTimeout(() => {
         this.gameTimers.delete(timer);
-        this.finishOver(over).catch(() => {});
-      }, next.delayBeforeOver || 400);
+        const cur = this.pendingOver && this.pendingOver.over;
+        if (cur) this.finishOver(cur).catch((err) => console.error("casual finishOver failed", err));
+      }, delay);
       this.gameTimers.add(timer);
     }
+    await this.persist();
   }
 
   broadcastAll(list) {
@@ -497,7 +607,9 @@ export class CasualDO extends DurableObject {
 
   async finishOver(over) {
     if (!this.engine) return;
+    this.pendingOver = null;
     if (this.fallbackTimer) { clearTimeout(this.fallbackTimer); this.fallbackTimer = null; }
+    this.pendingRoundTimer = null;
     this.room.phase = "over";
     this.engine.over = true;
     this.broadcast(over);
@@ -508,10 +620,13 @@ export class CasualDO extends DurableObject {
         if (p && typeof row.value === "number") p.score = row.value;
       }
     }
+    await this.persist();
   }
 
   clearTimers() {
     if (this.fallbackTimer) { clearTimeout(this.fallbackTimer); this.fallbackTimer = null; }
+    this.pendingRoundTimer = null;
+    this.pendingOver = null;
     for (const t of this.botTimers.values()) clearTimeout(t);
     this.botTimers.clear();
     for (const t of this.gameTimers) clearTimeout(t);
@@ -520,25 +635,33 @@ export class CasualDO extends DurableObject {
 
   async removePlayer(id, ws) {
     const p = this.players.find((x) => x.id === id);
-    this.socketIds.delete(ws);
-    if (this.sockets.get(id) === ws) this.sockets.delete(id);
+    if (ws) {
+      this.socketIds.delete(ws);
+      if (this.sockets.get(id) === ws) this.sockets.delete(id);
+    }
     if (!p) return;
     if (this.room && this.room.phase === "lobby") {
       this.players = this.players.filter((x) => x.id !== id);
-      try { ws.close(1000, "leave"); } catch {}
+      if (ws) { try { ws.close(1000, "leave"); } catch {} }
       if (!this.players.some((x) => !x.isBot && x.connected)) {
         this.clearTimers();
         this.engine = null;
         if (this.room) this.room.phase = "lobby";
-        if (!this.players.length) { this.room = null; return; }
+        if (!this.players.length) {
+          this.room = null;
+          await this.persist();
+          return;
+        }
       }
       this.fixHost();
       this.sendLobby();
+      await this.persist();
       return;
     }
     p.connected = false;
     p.trustee = true;
-    if (this.engine && this.room.phase === "playing") this.scheduleBots(this.currentBotIds());
+    if (this.engine && this.room && this.room.phase === "playing") this.scheduleBots(this.currentBotIds());
+    await this.persist();
   }
 
   fixHost() {
@@ -563,13 +686,11 @@ export class CasualDO extends DurableObject {
     if (!p || !this.room) return;
     p.connected = false;
     if (this.room.phase === "lobby") {
-      const timer = setTimeout(() => {
-        if (!p.connected && this.room && this.room.phase === "lobby") this.removePlayer(id, ws).catch(() => {});
-      }, 8000);
-      this.gameTimers.add(timer);
+      this.scheduleLobbyReap(p);
     } else if (this.room.phase === "playing") {
       p.ready = false;
       if (this.engine) this.scheduleBots(this.currentBotIds());
     }
+    await this.persist();
   }
 }

@@ -15,8 +15,7 @@
 			"binding": "DB",
 			"database_name": "card",
 			"database_id": "1a51a681-b5a2-4970-a202-c16fdedda2db",
-			"migrations_dir": "migrations",
-			"remote": true
+			"migrations_dir": "migrations"
 		}
 	],
 	"durable_objects": {

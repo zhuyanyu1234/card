@@ -2,6 +2,15 @@ import { DurableObject } from "cloudflare:workers";
 import { ensureDb } from "./db.js";
 import { CARD_GAMES, GAME_NAMES, ROOMS, roomConfig, seatsForGame } from "./constants.js";
 import { createCardEngine } from "./games/other.js";
+import {
+  SNAPSHOT_VERSION,
+  encodeValue,
+  decodeValue,
+  snapshotCardEngine,
+  restoreCardEngine,
+} from "./snapshot.js";
+
+const STORAGE_KEY = "room-state";
 
 const BOT_NAMES = ["机器人·赵云", "机器人·吕布", "机器人·马超", "机器人·黄忠", "机器人·张飞", "机器人·关羽"];
 const GAME_INFO = {
@@ -38,6 +47,101 @@ export class RoomDO extends DurableObject {
     this.matchTimer = null;
     this.gdNextTimer = null;
     this.rematchVotes = new Set();
+    // 从 Durable Object storage 恢复房间与牌局；阻塞并发请求直到恢复完成。
+    this.ctx.blockConcurrencyWhile(async () => {
+      await this.restoreState();
+    });
+  }
+
+  async restoreState() {
+    try {
+      const snap = await this.ctx.storage.get(STORAGE_KEY);
+      if (!snap || snap.v !== SNAPSHOT_VERSION) return;
+      const room = decodeValue(snap.room);
+      const seats = decodeValue(snap.seats);
+      if (!room || typeof room.roomId !== "string" || !Array.isArray(seats)) {
+        await this.ctx.storage.delete(STORAGE_KEY);
+        return;
+      }
+      this.room = room;
+      this.seats = seats.filter((s) => s && s.id && Number.isInteger(s.seat));
+      if (!this.seats.length) {
+        this.room = null;
+        await this.ctx.storage.delete(STORAGE_KEY);
+        return;
+      }
+      for (const s of this.seats) {
+        if (s.isBot) continue;
+        s.connected = false;
+        // 对局中对象被回收时，离线座位先由系统托管，重连后会自动取消。
+        if (this.room.status === "playing") s.trustee = true;
+      }
+      this.rematchVotes = new Set(Array.isArray(snap.rematchVotes) ? snap.rematchVotes : []);
+      const rc = this.rc();
+      this.engine = restoreCardEngine(snap.engine, {
+        roomId: this.room.roomId,
+        base: rc.base,
+        cap: rc.cap,
+        wildCount: this.room.game === "ddz" ? this.room.wildCount : 0,
+      });
+      if (this.room.status === "playing" && !this.engine) {
+        this.room.status = "lobby";
+        this.room.turnDeadline = 0;
+      }
+      this.fixHost();
+      if (this.room.status === "playing" && this.engine) {
+        this.startBotWatch();
+        if (this.engine.phase === "settled") this.scheduleGdNextDeal();
+        else this.scheduleBots(this.initialBotSeats());
+      } else {
+        for (const s of this.seats) {
+          if (!s.isBot && !s.connected) this.scheduleLobbySeatCleanup(s);
+        }
+      }
+    } catch (err) {
+      console.error("room restore failed", err);
+    }
+  }
+
+  async persist() {
+    try {
+      if (!this.room) {
+        await this.ctx.storage.delete(STORAGE_KEY);
+        return;
+      }
+      await this.ctx.storage.put(STORAGE_KEY, {
+        v: SNAPSHOT_VERSION,
+        room: encodeValue(this.room),
+        seats: encodeValue(this.seats),
+        engine: snapshotCardEngine(this.engine),
+        rematchVotes: [...this.rematchVotes],
+      });
+    } catch (err) {
+      console.error("room persist failed", err);
+    }
+  }
+
+  scheduleLobbySeatCleanup(seat, delay = 20000) {
+    setTimeout(() => {
+      this.cleanupLobbySeat(seat).catch((err) => console.error("room lobby cleanup failed", err));
+    }, delay);
+  }
+
+  async cleanupLobbySeat(seat) {
+    if (!this.room || this.room.status !== "lobby" || !seat || seat.connected) return;
+    if (!this.seats.some((s) => s.id === seat.id)) return;
+    this.seats = this.seats.filter((s) => s.id !== seat.id);
+    this.fixHost();
+    if (!this.seats.length) {
+      if (this.matchTimer) clearTimeout(this.matchTimer);
+      this.matchTimer = null;
+      this.room = null;
+      this.engine = null;
+    } else {
+      this.broadcast(this.lobbyPayload());
+    }
+    await this.touchMeta(this.seats.filter((s) => s.connected).length);
+    await this.persist();
   }
 
   async fetch(request) {
@@ -110,7 +214,6 @@ export class RoomDO extends DurableObject {
       beans: s.beans,
       isBot: !!s.isBot,
       trustee: !!s.trustee,
-      ai: !!s.ai,
     };
   }
 
@@ -198,6 +301,7 @@ export class RoomDO extends DurableObject {
       if (seat.id === this.room.hostId && this.room.status === "lobby") {
         if (msg.difficulty && ["easy", "normal", "hard"].includes(msg.difficulty)) this.room.difficulty = msg.difficulty;
         this.broadcast(this.lobbyPayload());
+        await this.persist();
       }
       return;
     }
@@ -215,15 +319,11 @@ export class RoomDO extends DurableObject {
     }
     if (msg.t === "trustee") {
       seat.trustee = !!msg.on;
-      seat.ai = !!msg.ai;
       if (this.engine && this.room.status === "playing") {
         this.broadcastCurrentState();
         this.scheduleBots([seat.seat]);
       }
-      return;
-    }
-    if (msg.t === "ai-test") {
-      this.send(ws, { t: "ai-test", ok: false, error: "本克隆未配置 AI 代打模型" });
+      await this.persist();
       return;
     }
 
@@ -275,6 +375,7 @@ export class RoomDO extends DurableObject {
         this.send(ws, this.lobbyPayload());
         this.broadcast({ t: "state", ...this.buildStatePayload(seat.seat), seats: this.seatsMeta() });
       }
+      await this.persist();
       return;
     }
 
@@ -313,7 +414,6 @@ export class RoomDO extends DurableObject {
       isBot: false,
       userId: user ? user.id : null,
       trustee: false,
-      ai: false,
     };
     this.seats.push(seat);
     if (!this.room.hostId) this.room.hostId = seat.id;
@@ -333,6 +433,7 @@ export class RoomDO extends DurableObject {
     for (const s of this.seats) this.send(this.seatSockets.get(s.id), { t: "state", ...this.buildStatePayload(s.seat), seats: this.seatsMeta(), view: null, handsLeft: null, turnDeadline: 0 });
     await this.touchMeta(this.seats.filter((s) => s.connected).length);
     if (this.room.fromMatch && !this.engine) this.scheduleMatchStart();
+    await this.persist();
   }
 
   scheduleMatchStart() {
@@ -384,7 +485,6 @@ export class RoomDO extends DurableObject {
         isBot: true,
         userId: null,
         trustee: false,
-        ai: false,
       });
       added++;
     }
@@ -402,6 +502,7 @@ export class RoomDO extends DurableObject {
     this.rematchVotes.clear();
     this.broadcast({ t: "info", msg: GAME_INFO[this.room.game] || GAME_INFO.ddz });
     await this.touchMeta(0);
+    await this.persist();
     this.broadcastCurrentState();
     this.startBotWatch();
     this.scheduleBots(this.initialBotSeats());
@@ -434,10 +535,10 @@ export class RoomDO extends DurableObject {
       isBot: true,
       userId: null,
       trustee: false,
-      ai: false,
     });
     this.seats.sort((a, b) => a.seat - b.seat);
     this.broadcast(this.lobbyPayload());
+    this.persist();
   }
 
   buildStatePayload(forSeat) {
@@ -553,6 +654,7 @@ export class RoomDO extends DurableObject {
       await this.finalizeSettlement();
       this.broadcastCurrentState();
       this.scheduleGdNextDeal();
+      await this.persist();
       return;
     }
     this.broadcastCurrentState();
@@ -561,6 +663,7 @@ export class RoomDO extends DurableObject {
     } else if (Array.isArray(res.botSeats)) {
       this.scheduleBots(res.botSeats);
     }
+    await this.persist();
   }
 
   scheduleGdNextDeal() {
@@ -578,6 +681,7 @@ export class RoomDO extends DurableObject {
       this.broadcastCurrentState();
       this.startBotWatch();
       this.scheduleBots(this.initialBotSeats());
+      this.persist();
     }, 6000);
   }
 
@@ -659,7 +763,9 @@ export class RoomDO extends DurableObject {
     this.room.status = "playing";
     this.broadcast({ t: "info", msg: "新的一局开始" });
     this.broadcastCurrentState();
+    this.startBotWatch();
     this.scheduleBots(this.initialBotSeats());
+    await this.persist();
   }
 
   async onLeave(ws, seat) {
@@ -674,11 +780,13 @@ export class RoomDO extends DurableObject {
         this.seats = [];
         this.engine = null;
         await this.touchMeta(0);
+        await this.persist();
         return;
       }
       this.broadcast(this.lobbyPayload());
       this.broadcastCurrentStateLobby();
       await this.touchMeta(this.seats.filter((s) => s.connected).length);
+      await this.persist();
       return;
     }
     // In a running game leaving hands the seat to the built-in trustee.
@@ -690,6 +798,7 @@ export class RoomDO extends DurableObject {
     if (this.engine && this.engine.phase !== "settled") {
       this.scheduleBots([seat.seat]);
     }
+    await this.persist();
   }
 
   broadcastCurrentStateLobby() {
@@ -716,24 +825,12 @@ export class RoomDO extends DurableObject {
     if (!this.room) return;
     if (this.room.status === "lobby") {
       // Keep the seat for a short grace period so a refresh can reconnect with the saved token.
-      setTimeout(() => {
-        if (!seat.connected && this.room && this.room.status === "lobby") {
-          this.seats = this.seats.filter((s) => s.id !== seat.id);
-          this.fixHost();
-          if (!this.seats.length) {
-            if (this.matchTimer) clearTimeout(this.matchTimer);
-            this.matchTimer = null;
-            this.room = null;
-          } else {
-            this.broadcast(this.lobbyPayload());
-          }
-          this.touchMeta(this.seats.filter((s) => s.connected).length).catch(() => {});
-        }
-      }, 20000);
+      this.scheduleLobbySeatCleanup(seat);
     } else if (this.engine && this.engine.phase !== "settled") {
       seat.trustee = true;
       this.scheduleBots([seat.seat]);
     }
+    await this.persist();
     this.touchMeta(0).catch(() => {});
   }
 }

@@ -1437,15 +1437,6 @@
         <label for="confirmInput">确认密码</label>
         <input id="confirmInput" type="password" autocomplete="new-password" placeholder="再输入一次密码" maxlength="32">
       </div>
-      <!-- 人机验证（Cap 自建实例）：只在「注册」态出现，登录不拦（有锁定+限流）。
-           widget 本体跑在同源子页 /cap-frame.html 里（那个页面单独放宽 CSP，
-           才跑得动 Cap 的 instrumentation 内联脚本），这里只放一个 iframe。
-           说明见 public/cap-gate.js 与 public/_headers 的 /cap-frame.html 段。 -->
-      <div class="field" id="capField" style="display:none">
-        <label>人机验证</label>
-        <div id="capSlot" style="min-height:74px"></div>
-        <div class="hint" id="capHint">点一下复选框完成验证，防止脚本批量注册</div>
-      </div>
       <button class="btn btn-gold" type="submit" id="submitBtn">登录并继续</button>
       <button class="btn btn-ghost" type="button" id="guestPlayBtn">不登录 · 玩自定义房间</button>
       <p class="fine">账号与欢乐豆保存在服务器，换设备登录也能接着打。</p>
@@ -2101,7 +2092,6 @@
             <button class="primary" id="btn-play">出牌</button>
             <span class="spacer"></span>
             <div class="actions-side">
-              <button id="btn-aitrustee" class="ghost" style="padding:5px 12px;font-size:12px" title="AI 托管：填写你自己的 API 地址/Key/模型，由大模型代打（欢乐豆输赢减半）">🤖 AI托管</button>
               <button id="btn-clear" class="ghost">清空选择</button>
             </div>
           </div>
