@@ -71,9 +71,9 @@ async function c24Test(session) {
   return new Promise((resolve, reject) => {
     const rid = "smoke24-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1e4);
     const ws = new WebSocket(`${WS}/api/casual/${rid}/ws`);
-    let me = null, rounds = 0, over = null, msgs = 0;
+    let me = null, rounds = 0, over = null, msgs = 0, botSolved = 0;
     const send = (o) => ws.send(JSON.stringify(o));
-    const timer = setTimeout(() => { try { ws.close(); } catch {} ; reject(new Error("c24 timeout rounds=" + rounds + " msgs=" + msgs)); }, 45000);
+    const timer = setTimeout(() => { try { ws.close(); } catch {} ; reject(new Error("c24 timeout rounds=" + rounds + " msgs=" + msgs)); }, 60000);
     ws.addEventListener("open", () => send({ t: "join", name: "Smoke24", game: "c24", session }));
     ws.addEventListener("message", (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
@@ -86,14 +86,16 @@ async function c24Test(session) {
       }
       if (m.t === "round") {
         rounds++;
-        // Let bots win most rounds; human gives up so the test completes quickly.
-        setTimeout(() => send({ t: "giveup" }), 150);
+        // Bots think for 1.8~3.4s; give them time to answer before the human gives up.
+        setTimeout(() => send({ t: "giveup" }), 4000);
       }
+      if (m.t === "solved" && m.id !== me) botSolved++;
       if (m.t === "over") {
         over = m;
         clearTimeout(timer);
         try { ws.close(); } catch {}
-        resolve({ rounds, ranking: m.ranking });
+        if (!botSolved) reject(new Error("c24 bots never solved a round"));
+        else resolve({ rounds, botSolved, ranking: m.ranking });
       }
     });
     ws.addEventListener("error", () => reject(new Error("c24 ws error")));

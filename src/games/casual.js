@@ -1783,10 +1783,15 @@ export class CasualGame {
     return this.players.filter((p) => p.isBot && this.sides[p.id] === side).map((p) => p.id);
   }
 
+  c24BotChance(playerId) {
+    const d = this.player(playerId)?.botDifficulty || this.opts.botDifficulty || "hard";
+    return d === "hard" ? 0.85 : d === "normal" ? 0.6 : 0.35;
+  }
+
   botMove(playerId) {
     if (this.game === "c24") {
       if (this.roundClosed || this.gaveUp.has(playerId)) return null;
-      if (Math.random() > this.c24BotChance()) return { t: "giveup" };
+      if (Math.random() > this.c24BotChance(playerId)) return { t: "giveup" };
       const expr = solve24(this.lastNums);
       return expr ? { t: "answer", expr } : { t: "giveup" };
     }
