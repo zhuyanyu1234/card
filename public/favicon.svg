@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="felt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#145239"/>
+      <stop offset="1" stop-color="#0a2a1e"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#fffaf0"/>
+      <stop offset="1" stop-color="#efe5cd"/>
+    </linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14" fill="url(#felt)" stroke="#d6b26a" stroke-opacity=".65" stroke-width="2"/>
+  <g transform="rotate(-4 32 32)">
+    <rect x="11" y="12" width="42" height="43" rx="10" fill="#04120d" opacity=".45"/>
+    <rect x="10.5" y="10" width="43" height="44" rx="10" fill="url(#paper)" stroke="#fffdf7" stroke-width="2.4"/>
+    <text x="29.5" y="43" text-anchor="middle" font-family="'Noto Serif SC','Source Han Serif SC','Songti SC','STSong','SimSun','Microsoft YaHei',serif" font-weight="900" font-size="31" fill="#081410">斗</text>
+    <circle cx="46.2" cy="33.2" r="3.2" fill="#c62f3b"/>
+  </g>
+</svg>
