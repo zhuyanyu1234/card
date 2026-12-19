@@ -1,7 +1,7 @@
 // Local end-to-end smoke test for WebSocket rooms (run after `npm run dev`).
 import { findHint } from "../src/games/cards.js";
 
-const BASE = process.env.BASE || "http://127.0.0.1:8787";
+const BASE = process.env.BASE || "http://127.0.0.1:8899";
 const WS = BASE.replace(/^http/, "ws");
 const api = async (p, b) => {
   const r = await fetch(BASE + "/api" + p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b || {}) });

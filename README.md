@@ -8,12 +8,12 @@
 
 ```bash
 npm install
-npm run dev          # http://127.0.0.1:8787，仅使用本地状态
+npm run dev          # http://127.0.0.1:8899，仅使用本地状态
 npm test             # 牌型 / 玩法规则 / DO 快照恢复单元测试
 ```
 
 `wrangler.jsonc` 里的 D1 绑定 `DB` 指向数据库 `card`（`database_id = 1a51a681-b5a2-4970-a202-c16fdedda2db`），
-本地 `npm run dev`（`wrangler dev --local --port 8787`）默认只读写 `.wrangler/state` 下的本地 D1，不会触碰线上数据。
+本地 `npm run dev`（`wrangler dev --local --port 8899`）默认只读写 `.wrangler/state` 下的本地 D1，不会触碰线上数据。
 首次请求会自动执行幂等建表 DDL（`src/db.js`），也可以先显式跑迁移 `npm run db:migrate:local`。注册 / 登录不需要验证码。
 
 端到端冒烟脚本（需先启动本地 `npm run dev`）：

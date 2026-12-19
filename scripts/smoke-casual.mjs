@@ -1,7 +1,7 @@
 // Local smoke test for every casual game over the real Workers WebSocket protocol.
 import { CasualGame } from "../src/games/casual.js";
 
-const BASE = process.env.BASE || "http://127.0.0.1:8787";
+const BASE = process.env.BASE || "http://127.0.0.1:8899";
 const WS = BASE.replace(/^http/, "ws");
 
 function run(game) {

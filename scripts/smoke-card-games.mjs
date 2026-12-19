@@ -2,7 +2,7 @@ import { findHint } from "../src/games/cards.js";
 import { findHintFor, gdLevelRank, gdValue } from "../src/games/combos.js";
 import { rankOf } from "../src/games/cards.js";
 
-const BASE = process.env.BASE || "http://127.0.0.1:8787";
+const BASE = process.env.BASE || "http://127.0.0.1:8899";
 const WS = BASE.replace(/^http/, "ws");
 
 function testGame(game) {
