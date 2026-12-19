@@ -17,7 +17,9 @@
  *   （pikafish.nnue.zip.p0/p1），worker 拼回后写 MEMFS。
  *
  * 与服务端 vendor/pikafish-engine.mjs 同一套坐标/预算口径：
- *   file a..i = x 0..8，rank = 9 - y；hard = depth 14 / 3M 节点，normal = depth 8 / 120k。
+ *   file a..i = x 0..8，rank = 9 - y；hard = depth 14 / 3M 节点 / 3.5s movetime，
+ *   normal = depth 8 / 120k / 1.5s movetime。movetime 只是单步思考上限：
+ *   depth/nodes 先到先停（快机棋力不变），慢机（老 CPU 单核弱）不再一步等 5~10 秒。
  */
 
 import PikafishFactory from '/vendor/pikafish/pikafish.js';
@@ -201,9 +203,12 @@ async function ensureEngine() {
 function normBudget(b) {
   const depth = Math.floor(Number(b && b.depth));
   const nodes = Math.floor(Number(b && b.nodes));
+  const movetime = Math.floor(Number(b && b.movetime));
   return {
     depth: Number.isFinite(depth) ? Math.min(30, Math.max(1, depth)) : 8,
     nodes: Number.isFinite(nodes) ? Math.min(5_000_000, Math.max(1000, nodes)) : 120_000,
+    // 单步思考上限（毫秒），0 = 不限制：depth/nodes 命中即停，movetime 只是慢机兜底。
+    movetime: Number.isFinite(movetime) ? Math.min(15_000, Math.max(0, movetime)) : 0,
   };
 }
 
@@ -218,8 +223,9 @@ function search(m) {
   send(`position fen ${xqToFen(m.board || [], red)}`);
 
   const budget = normBudget(m.budget);
+  const cap = budget.movetime > 0 ? ` movetime ${budget.movetime}` : "";
   outBuf = [];
-  send(`go depth ${budget.depth} nodes ${budget.nodes}`);
+  send(`go depth ${budget.depth} nodes ${budget.nodes}${cap}`);
   const bm = outBuf.find((l) => l.startsWith('bestmove'));
   if (!bm) throw new Error('no bestmove');
   const mv = iccsToMove(bm.split(/\s+/)[1] || '');
