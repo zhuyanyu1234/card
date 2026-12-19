@@ -8,8 +8,13 @@ import {
   snapshotCasualEngine,
   restoreCasualEngine,
 } from "./snapshot.js";
+import { hasConnectedHuman, normalizeCasualLobbyPlayers } from "./lifecycle.js";
 
 const STORAGE_KEY = "casual-state";
+const OVER_RETURN_DELAY = 2200;
+const LOBBY_REAP_DELAY = 8000;
+const EMPTY_PLAYING_GRACE = 30000;
+const PERSIST_DEBOUNCE = 120;
 
 const BOT_NAMES = ["AI·小惠", "AI·小勇", "AI·小静", "AI·小强", "AI·小美", "AI·小刚"];
 
@@ -37,6 +42,9 @@ export class CasualDO extends DurableObject {
     this.gameTimers = new Set();
     this.pendingRoundTimer = null;
     this.pendingOver = null;
+    this.persistTimer = null;
+    this.overTimer = null;
+    this.emptyCleanupTimer = null;
     // 从 Durable Object storage 恢复房间与对局；阻塞并发请求直到恢复完成。
     this.ctx.blockConcurrencyWhile(async () => {
       await this.restoreState();
@@ -85,10 +93,19 @@ export class CasualDO extends DurableObject {
             this.scheduleRoundTimer(snap.pendingRoundTimer.kind, remain);
           }
         }
+        if (!hasConnectedHuman(this.players)) this.scheduleEmptyCleanup(EMPTY_PLAYING_GRACE);
+      } else if (this.room.phase === "over") {
+        if (this.engine) this.engine.over = true;
+        const hasDue = Number.isFinite(Number(this.room.overDue));
+        const remain = hasDue ? Math.max(0, Number(this.room.overDue) - Date.now()) : 0;
+        this.scheduleReturnToLobby(remain);
+        if (!hasConnectedHuman(this.players)) this.scheduleEmptyCleanup(LOBBY_REAP_DELAY);
       } else if (this.room.phase === "lobby") {
         for (const p of this.players) {
           if (!p.isBot && !p.connected) this.scheduleLobbyReap(p);
         }
+        if (!this.players.some((p) => !p.isBot)) this.scheduleEmptyCleanup(1000);
+        else if (!hasConnectedHuman(this.players)) this.scheduleEmptyCleanup(LOBBY_REAP_DELAY);
       }
     } catch (err) {
       console.error("casual restore failed", err);
@@ -96,9 +113,17 @@ export class CasualDO extends DurableObject {
   }
 
   async persist() {
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+    }
     try {
+      // Durable Object 默认的输出闸门会把后续 WebSocket 消息扣到落盘确认之后，
+      // 每次走子都落盘会明显放大操作延迟；这里允许先发消息再异步确认，
+      // 高频对局动作再由 persistSoon() 合并写入。
+      const opts = { allowUnconfirmed: true };
       if (!this.room) {
-        await this.ctx.storage.delete(STORAGE_KEY);
+        await this.ctx.storage.delete(STORAGE_KEY, opts);
         return;
       }
       await this.ctx.storage.put(STORAGE_KEY, {
@@ -108,16 +133,75 @@ export class CasualDO extends DurableObject {
         engine: snapshotCasualEngine(this.engine),
         pendingRoundTimer: this.pendingRoundTimer ? { ...this.pendingRoundTimer } : null,
         pendingOver: this.pendingOver ? encodeValue(this.pendingOver) : null,
-      });
+      }, opts);
     } catch (err) {
       console.error("casual persist failed", err);
     }
   }
 
-  scheduleLobbyReap(p, delay = 8000) {
+  persistSoon(delay = PERSIST_DEBOUNCE) {
+    if (this.persistTimer) return;
+    this.persistTimer = setTimeout(() => {
+      this.persistTimer = null;
+      this.persist().catch((err) => console.error("casual persist failed", err));
+    }, delay);
+  }
+
+  cancelEmptyCleanup() {
+    if (this.emptyCleanupTimer) {
+      clearTimeout(this.emptyCleanupTimer);
+      this.emptyCleanupTimer = null;
+    }
+  }
+
+  scheduleEmptyCleanup(delay = LOBBY_REAP_DELAY) {
+    this.cancelEmptyCleanup();
+    const timer = setTimeout(() => {
+      if (this.emptyCleanupTimer !== timer) return;
+      this.emptyCleanupTimer = null;
+      if (!this.room || hasConnectedHuman(this.players)) return;
+      this.clearRoom().catch((err) => console.error("casual empty cleanup failed", err));
+    }, Math.max(0, delay));
+    this.emptyCleanupTimer = timer;
+  }
+
+  clearOverTimer() {
+    if (this.overTimer) {
+      clearTimeout(this.overTimer);
+      this.overTimer = null;
+    }
+  }
+
+  scheduleReturnToLobby(delay = OVER_RETURN_DELAY) {
+    this.clearOverTimer();
+    const timer = setTimeout(() => {
+      if (this.overTimer !== timer) return;
+      this.overTimer = null;
+      this.returnToLobby().catch((err) => console.error("casual returnToLobby failed", err));
+    }, Math.max(0, delay));
+    this.overTimer = timer;
+  }
+
+  async clearRoom() {
+    this.cancelEmptyCleanup();
+    this.clearOverTimer();
+    this.clearTimers();
+    for (const ws of this.sockets.values()) {
+      try { ws.close(1000, "room closed"); } catch {}
+    }
+    this.sockets.clear();
+    this.socketIds.clear();
+    this.room = null;
+    this.players = [];
+    this.engine = null;
+    await this.persist();
+  }
+
+  scheduleLobbyReap(p, delay = LOBBY_REAP_DELAY) {
+    if (!p || p.isBot) return;
     const timer = setTimeout(() => {
       this.gameTimers.delete(timer);
-      if (!p.connected && this.room && this.room.phase === "lobby") {
+      if (!p.connected && this.room && (this.room.phase === "lobby" || this.room.phase === "over")) {
         this.removePlayer(p.id, null).catch((err) => console.error("casual lobby cleanup failed", err));
       }
     }, delay);
@@ -132,7 +216,7 @@ export class CasualDO extends DurableObject {
       try {
         const next = this.engine.onRoundTimer(kind);
         if (next) await this.handleTimerResult(next);
-        await this.persist();
+        else this.persistSoon();
       } catch (err) {
         console.error("casual round timer failed", err);
       }
@@ -235,7 +319,7 @@ export class CasualDO extends DurableObject {
       me.ready = !me.ready;
       this.sendLobby();
       if (this.players.length >= 2 && this.players.every((p) => p.ready || p.isBot)) await this.beginGame();
-      else await this.persist();
+      else this.persistSoon();
       return;
     }
     if (msg.t === "opts") {
@@ -246,7 +330,7 @@ export class CasualDO extends DurableObject {
         for (const p of this.players) if (p.isBot) p.botDifficulty = msg.difficulty;
       }
       this.sendLobby();
-      await this.persist();
+      this.persistSoon();
       return;
     }
     if (msg.t === "addbot") {
@@ -310,6 +394,7 @@ export class CasualDO extends DurableObject {
       this.sockets.set(p.id, ws);
       this.socketIds.set(ws, p.id);
       this.send(ws, { t: "hello", roomId: this.room.roomId, game: this.room.phase === "lobby" ? this.room.game : null });
+      this.cancelEmptyCleanup();
       this.send(ws, {
         t: "joined", playerId: p.id, token: p.token, seat: p.seat, name: p.name,
         host: p.host, game: this.room.game,
@@ -340,6 +425,7 @@ export class CasualDO extends DurableObject {
       botDifficulty: this.room.botDifficulty,
     };
     this.players.push(p);
+    this.cancelEmptyCleanup();
     if (host) this.room.hostId = p.id;
     this.sockets.set(p.id, ws);
     this.socketIds.set(ws, p.id);
@@ -367,12 +453,15 @@ export class CasualDO extends DurableObject {
     this.players.push(bot);
     this.broadcast({ t: "info", msg: `${bot.name}（人机）加入了房间` });
     this.sendLobby();
-    this.persist();
+    this.persistSoon();
     return bot;
   }
 
   async beginGame(replay = false) {
     if (!this.room) return;
+    this.clearOverTimer();
+    this.cancelEmptyCleanup();
+    delete this.room.overDue;
     if (!replay && this.players.length < maxPlayersFor(this.room.game)) {
       while (this.players.length < maxPlayersFor(this.room.game)) {
         if (!this.addBot()) break;
@@ -527,14 +616,15 @@ export class CasualDO extends DurableObject {
       await this.persist();
       await new Promise((r) => setTimeout(r, delay));
       await this.finishOver(over);
+      return;
     }
-    if (!res.over && Array.isArray(res.bots)) this.scheduleBots(res.bots);
-    if (!res.over && this.room.phase === "playing" && this.engine && !fromBot) {
+    if (Array.isArray(res.bots)) this.scheduleBots(res.bots);
+    if (this.room.phase === "playing" && this.engine && !fromBot) {
       // Keep bot turns moving after human actions even when a handler forgot to list them.
       this.scheduleBots(this.currentBotIds().filter((id) => !this.botTimers.has(id) && id !== actor.id));
       this.scheduleEngineFallback();
     }
-    await this.persist();
+    this.persistSoon();
   }
 
   /** Fallback only: if no browser engine submits a move in time, play a legal server move. */
@@ -595,7 +685,8 @@ export class CasualDO extends DurableObject {
       }, delay);
       this.gameTimers.add(timer);
     }
-    await this.persist();
+    if (next.over) await this.persist();
+    else this.persistSoon();
   }
 
   broadcastAll(list) {
@@ -606,12 +697,12 @@ export class CasualDO extends DurableObject {
   }
 
   async finishOver(over) {
-    if (!this.engine) return;
-    this.pendingOver = null;
-    if (this.fallbackTimer) { clearTimeout(this.fallbackTimer); this.fallbackTimer = null; }
-    this.pendingRoundTimer = null;
+    if (!this.engine || !this.room) return;
+    this.clearTimers();
     this.room.phase = "over";
     this.engine.over = true;
+    const delay = OVER_RETURN_DELAY;
+    this.room.overDue = Date.now() + delay;
     this.broadcast(over);
     // Reflect updated scores in the in-memory player rows for a subsequent replay.
     if (Array.isArray(over.ranking)) {
@@ -620,6 +711,31 @@ export class CasualDO extends DurableObject {
         if (p && typeof row.value === "number") p.score = row.value;
       }
     }
+    // 结算画面短暂展示后自动回到房间大厅（清掉人机、重置准备状态）。
+    this.scheduleReturnToLobby(delay);
+    await this.persist();
+  }
+
+  async returnToLobby() {
+    if (!this.room || this.room.phase !== "over") return;
+    this.clearOverTimer();
+    this.clearTimers();
+    this.room.phase = "lobby";
+    this.room.roundIndex = 0;
+    this.room.solved = [];
+    delete this.room.overDue;
+    const roster = normalizeCasualLobbyPlayers(this.players, this.room.hostId);
+    this.players = roster.players;
+    this.room.hostId = roster.hostId;
+    this.engine = null;
+    if (!hasConnectedHuman(this.players)) {
+      this.scheduleEmptyCleanup(LOBBY_REAP_DELAY);
+    } else {
+      for (const p of this.players) {
+        if (!p.connected) this.scheduleLobbyReap(p, LOBBY_REAP_DELAY);
+      }
+    }
+    this.sendLobby();
     await this.persist();
   }
 
@@ -640,18 +756,13 @@ export class CasualDO extends DurableObject {
       if (this.sockets.get(id) === ws) this.sockets.delete(id);
     }
     if (!p) return;
-    if (this.room && this.room.phase === "lobby") {
+    if (this.room && (this.room.phase === "lobby" || this.room.phase === "over")) {
       this.players = this.players.filter((x) => x.id !== id);
       if (ws) { try { ws.close(1000, "leave"); } catch {} }
-      if (!this.players.some((x) => !x.isBot && x.connected)) {
-        this.clearTimers();
-        this.engine = null;
-        if (this.room) this.room.phase = "lobby";
-        if (!this.players.length) {
-          this.room = null;
-          await this.persist();
-          return;
-        }
+      if (!hasConnectedHuman(this.players)) {
+        // 没有任何在线真人（哪怕还留着人机/离线玩家）就整间清掉，避免幽灵房间常驻。
+        await this.clearRoom();
+        return;
       }
       this.fixHost();
       this.sendLobby();
@@ -661,6 +772,7 @@ export class CasualDO extends DurableObject {
     p.connected = false;
     p.trustee = true;
     if (this.engine && this.room && this.room.phase === "playing") this.scheduleBots(this.currentBotIds());
+    if (!hasConnectedHuman(this.players)) this.scheduleEmptyCleanup(EMPTY_PLAYING_GRACE);
     await this.persist();
   }
 
@@ -687,9 +799,13 @@ export class CasualDO extends DurableObject {
     p.connected = false;
     if (this.room.phase === "lobby") {
       this.scheduleLobbyReap(p);
+      if (!hasConnectedHuman(this.players)) this.scheduleEmptyCleanup(LOBBY_REAP_DELAY);
+    } else if (this.room.phase === "over") {
+      if (!hasConnectedHuman(this.players)) this.scheduleEmptyCleanup(LOBBY_REAP_DELAY);
     } else if (this.room.phase === "playing") {
       p.ready = false;
       if (this.engine) this.scheduleBots(this.currentBotIds());
+      if (!hasConnectedHuman(this.players)) this.scheduleEmptyCleanup(EMPTY_PLAYING_GRACE);
     }
     await this.persist();
   }

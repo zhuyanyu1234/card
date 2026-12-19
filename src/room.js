@@ -9,8 +9,11 @@ import {
   snapshotCardEngine,
   restoreCardEngine,
 } from "./snapshot.js";
+import { hasConnectedHuman } from "./lifecycle.js";
 
 const STORAGE_KEY = "room-state";
+const EMPTY_PLAYING_GRACE = 30000;
+const PERSIST_DEBOUNCE = 120;
 
 const BOT_NAMES = ["机器人·赵云", "机器人·吕布", "机器人·马超", "机器人·黄忠", "机器人·张飞", "机器人·关羽"];
 const GAME_INFO = {
@@ -47,6 +50,9 @@ export class RoomDO extends DurableObject {
     this.matchTimer = null;
     this.gdNextTimer = null;
     this.rematchVotes = new Set();
+    this.persistTimer = null;
+    this.lobbyCleanupTimers = new Map();
+    this.emptyCleanupTimer = null;
     // 从 Durable Object storage 恢复房间与牌局；阻塞并发请求直到恢复完成。
     this.ctx.blockConcurrencyWhile(async () => {
       await this.restoreState();
@@ -93,10 +99,13 @@ export class RoomDO extends DurableObject {
         this.startBotWatch();
         if (this.engine.phase === "settled") this.scheduleGdNextDeal();
         else this.scheduleBots(this.initialBotSeats());
+        if (!hasConnectedHuman(this.seats)) this.scheduleEmptyCleanup(EMPTY_PLAYING_GRACE);
       } else {
         for (const s of this.seats) {
           if (!s.isBot && !s.connected) this.scheduleLobbySeatCleanup(s);
         }
+        if (!this.seats.some((s) => !s.isBot)) this.scheduleEmptyCleanup(1000);
+        else if (!hasConnectedHuman(this.seats)) this.scheduleEmptyCleanup(20000);
       }
     } catch (err) {
       console.error("room restore failed", err);
@@ -104,9 +113,15 @@ export class RoomDO extends DurableObject {
   }
 
   async persist() {
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+    }
     try {
+      // allowUnconfirmed 让出牌/走子广播不被 DO 存储输出闸门阻塞；高频动作由 persistSoon 合并落盘。
+      const opts = { allowUnconfirmed: true };
       if (!this.room) {
-        await this.ctx.storage.delete(STORAGE_KEY);
+        await this.ctx.storage.delete(STORAGE_KEY, opts);
         return;
       }
       await this.ctx.storage.put(STORAGE_KEY, {
@@ -115,31 +130,109 @@ export class RoomDO extends DurableObject {
         seats: encodeValue(this.seats),
         engine: snapshotCardEngine(this.engine),
         rematchVotes: [...this.rematchVotes],
-      });
+      }, opts);
     } catch (err) {
       console.error("room persist failed", err);
     }
   }
 
-  scheduleLobbySeatCleanup(seat, delay = 20000) {
-    setTimeout(() => {
-      this.cleanupLobbySeat(seat).catch((err) => console.error("room lobby cleanup failed", err));
+  persistSoon(delay = PERSIST_DEBOUNCE) {
+    if (this.persistTimer) return;
+    this.persistTimer = setTimeout(() => {
+      this.persistTimer = null;
+      this.persist().catch((err) => console.error("room persist failed", err));
     }, delay);
   }
 
-  async cleanupLobbySeat(seat) {
-    if (!this.room || this.room.status !== "lobby" || !seat || seat.connected) return;
-    if (!this.seats.some((s) => s.id === seat.id)) return;
-    this.seats = this.seats.filter((s) => s.id !== seat.id);
-    this.fixHost();
-    if (!this.seats.length) {
-      if (this.matchTimer) clearTimeout(this.matchTimer);
-      this.matchTimer = null;
-      this.room = null;
-      this.engine = null;
-    } else {
-      this.broadcast(this.lobbyPayload());
+  cancelLobbySeatCleanup(seatOrId) {
+    const id = typeof seatOrId === "string" ? seatOrId : seatOrId && seatOrId.id;
+    if (!id) return;
+    const timer = this.lobbyCleanupTimers.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      this.lobbyCleanupTimers.delete(id);
     }
+  }
+
+  clearLobbySeatCleanups() {
+    for (const timer of this.lobbyCleanupTimers.values()) clearTimeout(timer);
+    this.lobbyCleanupTimers.clear();
+  }
+
+  cancelEmptyCleanup() {
+    if (this.emptyCleanupTimer) {
+      clearTimeout(this.emptyCleanupTimer);
+      this.emptyCleanupTimer = null;
+    }
+  }
+
+  scheduleEmptyCleanup(delay = 20000) {
+    this.cancelEmptyCleanup();
+    const timer = setTimeout(() => {
+      if (this.emptyCleanupTimer !== timer) return;
+      this.emptyCleanupTimer = null;
+      if (!this.room || hasConnectedHuman(this.seats)) return;
+      this.clearRoom().catch((err) => console.error("room empty cleanup failed", err));
+    }, Math.max(0, delay));
+    this.emptyCleanupTimer = timer;
+  }
+
+  clearRoomTimers() {
+    if (this.botTimer) { clearTimeout(this.botTimer); this.botTimer = null; }
+    this.botScheduledAt = 0;
+    if (this.botWatch) { clearInterval(this.botWatch); this.botWatch = null; }
+    if (this.matchTimer) { clearTimeout(this.matchTimer); this.matchTimer = null; }
+    if (this.gdNextTimer) { clearTimeout(this.gdNextTimer); this.gdNextTimer = null; }
+    this.clearLobbySeatCleanups();
+    this.cancelEmptyCleanup();
+  }
+
+  async clearRoom() {
+    const roomId = this.room && this.room.roomId;
+    this.clearRoomTimers();
+    for (const ws of this.seatSockets.values()) {
+      try { ws.close(1000, "room closed"); } catch {}
+    }
+    this.seatSockets.clear();
+    this.socketSeats.clear();
+    this.rematchVotes.clear();
+    this.room = null;
+    this.seats = [];
+    this.engine = null;
+    await this.persist();
+    if (roomId) {
+      try {
+        await ensureDb(this.env);
+        await this.env.DB.prepare("DELETE FROM rooms_meta WHERE room_id = ?").bind(roomId).run();
+      } catch (err) {
+        console.error("room meta cleanup failed", err);
+      }
+    }
+  }
+
+  scheduleLobbySeatCleanup(seat, delay = 20000) {
+    if (!seat || seat.isBot || !seat.id) return;
+    if (this.lobbyCleanupTimers.has(seat.id)) return;
+    const timer = setTimeout(() => {
+      this.lobbyCleanupTimers.delete(seat.id);
+      this.cleanupLobbySeat(seat).catch((err) => console.error("room lobby cleanup failed", err));
+    }, delay);
+    this.lobbyCleanupTimers.set(seat.id, timer);
+  }
+
+  async cleanupLobbySeat(seat) {
+    if (!this.room || this.room.status !== "lobby" || !seat || seat.isBot || seat.connected) return;
+    if (!this.seats.some((s) => s.id === seat.id)) return;
+    this.cancelLobbySeatCleanup(seat);
+    this.seats = this.seats.filter((s) => s.id !== seat.id);
+    if (!hasConnectedHuman(this.seats)) {
+      // 最后一位真人离开后整间清除（包括残留的人机座位），不再留下无人房。
+      await this.clearRoom();
+      return;
+    }
+    this.fixHost();
+    this.broadcast(this.lobbyPayload());
+    this.broadcastCurrentStateLobby();
     await this.touchMeta(this.seats.filter((s) => s.connected).length);
     await this.persist();
   }
@@ -301,7 +394,7 @@ export class RoomDO extends DurableObject {
       if (seat.id === this.room.hostId && this.room.status === "lobby") {
         if (msg.difficulty && ["easy", "normal", "hard"].includes(msg.difficulty)) this.room.difficulty = msg.difficulty;
         this.broadcast(this.lobbyPayload());
-        await this.persist();
+        this.persistSoon();
       }
       return;
     }
@@ -323,7 +416,7 @@ export class RoomDO extends DurableObject {
         this.broadcastCurrentState();
         this.scheduleBots([seat.seat]);
       }
-      await this.persist();
+      this.persistSoon();
       return;
     }
 
@@ -358,6 +451,8 @@ export class RoomDO extends DurableObject {
       }
       seat.connected = true;
       seat.trustee = false;
+      this.cancelLobbySeatCleanup(seat);
+      this.cancelEmptyCleanup();
       this.seatSockets.set(seat.id, ws);
       this.socketSeats.set(ws, seat.id);
       this.send(ws, { t: "hello", roomId: this.room.roomId, roomType: this.room.roomType, gameMode: this.room.game, seated: this.seatsMeta() });
@@ -416,6 +511,7 @@ export class RoomDO extends DurableObject {
       trustee: false,
     };
     this.seats.push(seat);
+    this.cancelEmptyCleanup();
     if (!this.room.hostId) this.room.hostId = seat.id;
     this.seatSockets.set(seat.id, ws);
     this.socketSeats.set(ws, seat.id);
@@ -469,6 +565,7 @@ export class RoomDO extends DurableObject {
 
   async beginStart() {
     if (!this.room || this.room.status !== "lobby") return;
+    this.cancelEmptyCleanup();
     const max = maxPlayersFor(this.room.game);
     let added = 0;
     while (this.seats.length < max) {
@@ -538,7 +635,7 @@ export class RoomDO extends DurableObject {
     });
     this.seats.sort((a, b) => a.seat - b.seat);
     this.broadcast(this.lobbyPayload());
-    this.persist();
+    this.persistSoon();
   }
 
   buildStatePayload(forSeat) {
@@ -663,7 +760,7 @@ export class RoomDO extends DurableObject {
     } else if (Array.isArray(res.botSeats)) {
       this.scheduleBots(res.botSeats);
     }
-    await this.persist();
+    this.persistSoon();
   }
 
   scheduleGdNextDeal() {
@@ -681,7 +778,7 @@ export class RoomDO extends DurableObject {
       this.broadcastCurrentState();
       this.startBotWatch();
       this.scheduleBots(this.initialBotSeats());
-      this.persist();
+      this.persistSoon();
     }, 6000);
   }
 
@@ -751,6 +848,7 @@ export class RoomDO extends DurableObject {
     const humans = this.seats.filter((s) => !s.isBot && s.connected);
     if (!humans.every((s) => this.rematchVotes.has(s.id))) return;
     // All connected humans agreed: start a fresh deal in the same room.
+    this.cancelEmptyCleanup();
     if (this.gdNextTimer) { clearTimeout(this.gdNextTimer); this.gdNextTimer = null; }
     const rc = this.rc();
     this.engine = createCardEngine(this.room.game, {
@@ -770,19 +868,17 @@ export class RoomDO extends DurableObject {
 
   async onLeave(ws, seat) {
     if (this.room && this.room.status === "lobby") {
+      this.cancelLobbySeatCleanup(seat);
       this.seats = this.seats.filter((s) => s.id !== seat.id);
       this.seatSockets.delete(seat.id);
       this.socketSeats.delete(ws);
       try { ws.close(1000, "leave"); } catch {}
-      this.fixHost();
-      if (!this.seats.some((s) => s.connected)) {
-        this.room = null;
-        this.seats = [];
-        this.engine = null;
-        await this.touchMeta(0);
-        await this.persist();
+      if (!hasConnectedHuman(this.seats)) {
+        // 人机/离线座位不算“有人”，最后一位真人离开即整间清除。
+        await this.clearRoom();
         return;
       }
+      this.fixHost();
       this.broadcast(this.lobbyPayload());
       this.broadcastCurrentStateLobby();
       await this.touchMeta(this.seats.filter((s) => s.connected).length);
@@ -798,6 +894,7 @@ export class RoomDO extends DurableObject {
     if (this.engine && this.engine.phase !== "settled") {
       this.scheduleBots([seat.seat]);
     }
+    if (!hasConnectedHuman(this.seats)) this.scheduleEmptyCleanup(EMPTY_PLAYING_GRACE);
     await this.persist();
   }
 
@@ -826,9 +923,13 @@ export class RoomDO extends DurableObject {
     if (this.room.status === "lobby") {
       // Keep the seat for a short grace period so a refresh can reconnect with the saved token.
       this.scheduleLobbySeatCleanup(seat);
-    } else if (this.engine && this.engine.phase !== "settled") {
-      seat.trustee = true;
-      this.scheduleBots([seat.seat]);
+      if (!hasConnectedHuman(this.seats)) this.scheduleEmptyCleanup(20000);
+    } else {
+      if (this.engine && this.engine.phase !== "settled") {
+        seat.trustee = true;
+        this.scheduleBots([seat.seat]);
+      }
+      if (!hasConnectedHuman(this.seats)) this.scheduleEmptyCleanup(EMPTY_PLAYING_GRACE);
     }
     await this.persist();
     this.touchMeta(0).catch(() => {});
