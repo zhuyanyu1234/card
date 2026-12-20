@@ -14,7 +14,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "test": "node --test test/*.test.js",
     "cleanup:test-accounts": "node scripts/cleanup-test-accounts.mjs --local",
-    "cleanup:test-accounts:remote": "node scripts/cleanup-test-accounts.mjs --remote"
+    "cleanup:test-accounts:remote": "node scripts/cleanup-test-accounts.mjs --remote",
+    "smoke:admin": "node scripts/smoke-admin.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.40.0",

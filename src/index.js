@@ -1,5 +1,6 @@
 import { handleApi } from "./api.js";
-import { errorResponse, json } from "./http.js";
+import { HttpError, errorResponse, json } from "./http.js";
+import { recordEvent, requestMeta } from "./events.js";
 import { RoomDO } from "./room.js";
 import { CasualDO } from "./casual.js";
 
@@ -24,7 +25,45 @@ export default {
       if (env.ASSETS) return env.ASSETS.fetch(request);
       return json({ error: "静态资源绑定缺失", code: "NO_ASSETS" }, 500);
     } catch (err) {
-      if (url.pathname.startsWith("/api/")) return errorResponse(err);
+      if (url.pathname.startsWith("/api/")) {
+        try {
+          const status = err instanceof HttpError ? err.status : 500;
+          const code = (err && err.code) || "INTERNAL";
+          const meta = requestMeta(request);
+          const apiPath = url.pathname.replace(/^\/api/, "");
+          const extra = (err && err.extra) || {};
+          if (code === "NOAUTH") {
+            await recordEvent(env, {
+              ...meta,
+              kind: "auth.denied",
+              result: "fail",
+              reason: extra.reason || "NOAUTH",
+              target_name: null,
+              meta: { path: apiPath, status },
+            });
+          } else if (code === "BANNED") {
+            await recordEvent(env, {
+              ...meta,
+              kind: "auth.blocked",
+              result: "fail",
+              reason: "BANNED",
+              actor_id: extra.actor_id,
+              actor_name: extra.actor_name,
+              meta: { path: apiPath, status, banned_until: extra.banned_until, ban_reason: extra.ban_reason },
+            });
+          }
+          if (!(err instanceof HttpError) || status >= 500 || code === "NOTFOUND" || code === "METHOD") {
+            await recordEvent(env, {
+              ...meta,
+              kind: "api.error",
+              result: "fail",
+              reason: code,
+              meta: { path: apiPath, status },
+            });
+          }
+        } catch {}
+        return errorResponse(err);
+      }
       console.error("fetch error", err && err.stack ? err.stack : err);
       return new Response("Internal Server Error", { status: 500 });
     }

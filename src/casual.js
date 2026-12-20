@@ -9,6 +9,8 @@ import {
   restoreCasualEngine,
 } from "./snapshot.js";
 import { hasConnectedHuman, normalizeCasualLobbyPlayers } from "./lifecycle.js";
+import { ensureDb } from "./db.js";
+import { recordEvent, requestMeta } from "./events.js";
 
 const STORAGE_KEY = "casual-state";
 const OVER_RETURN_DELAY = 2200;
@@ -37,6 +39,7 @@ export class CasualDO extends DurableObject {
     this.players = [];
     this.sockets = new Map();
     this.socketIds = new Map();
+    this.socketMeta = new Map();
     this.engine = null;
     this.botTimers = new Map();
     this.gameTimers = new Set();
@@ -225,6 +228,14 @@ export class CasualDO extends DurableObject {
     this.gameTimers.add(timer);
   }
 
+  async record(ws, evt) {
+    try {
+      await ensureDb(this.env);
+      const m = (ws && this.socketMeta.get(ws)) || {};
+      await recordEvent(this.env, { ...m, ...evt });
+    } catch {}
+  }
+
   async fetch(request) {
     const upgrade = request.headers.get("Upgrade");
     if (!upgrade || upgrade.toLowerCase() !== "websocket") {
@@ -241,6 +252,7 @@ export class CasualDO extends DurableObject {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     server.accept();
+    this.socketMeta.set(server, { ...requestMeta(request) });
     server.addEventListener("message", (ev) => {
       this.onMessage(server, ev.data).catch((err) => {
         console.error("casual message error", err && err.stack ? err.stack : err);
@@ -318,6 +330,13 @@ export class CasualDO extends DurableObject {
       if (this.room.phase !== "lobby") return;
       me.ready = !me.ready;
       this.sendLobby();
+      await this.record(ws, {
+        kind: "casual.ready",
+        result: "ok",
+        actor_name: me.name,
+        target_name: this.room.roomId,
+        meta: { game: this.room.game, roomId: this.room.roomId, ready: me.ready },
+      });
       if (this.players.length >= 2 && this.players.every((p) => p.ready || p.isBot)) await this.beginGame();
       else this.persistSoon();
       return;
@@ -351,7 +370,16 @@ export class CasualDO extends DurableObject {
     if (msg.t === "leave") return this.removePlayer(me.id, ws);
     if (msg.t === "emote") {
       const text = String(msg.text || "").slice(0, 30);
-      if (text) this.broadcast({ t: "emote", name: me.name, text });
+      if (text) {
+        this.broadcast({ t: "emote", name: me.name, text });
+        await this.record(ws, {
+          kind: "casual.emote",
+          result: "ok",
+          actor_name: me.name,
+          target_name: this.room.roomId,
+          meta: { game: this.room.game, roomId: this.room.roomId, text },
+        });
+      }
       return;
     }
     if (this.room.phase !== "playing" || !this.engine) {
@@ -378,11 +406,24 @@ export class CasualDO extends DurableObject {
       }
     }
     const res = this.engine.handle(me.id, msg);
+    await this.record(ws, {
+      kind: "game.action",
+      result: res && res.ok ? "ok" : "fail",
+      reason: res && !res.ok ? res.error || "REJECTED" : undefined,
+      actor_name: me.name,
+      target_name: this.room.roomId,
+      meta: { game: this.room.game, roomId: this.room.roomId, act: msg && msg.t, bot: false },
+    });
     await this.dispatch(res, me);
   }
 
   async onJoin(ws, msg) {
     const name = String(msg.name || "玩家").trim().slice(0, 12) || "玩家";
+    this.socketMeta.set(ws, {
+      ...(this.socketMeta.get(ws) || {}),
+      device_id: msg.dev || null,
+      fp: msg.fp || null,
+    });
     let p = this.playerByToken(msg.token);
     if (p) {
       const old = this.sockets.get(p.id);
@@ -403,15 +444,38 @@ export class CasualDO extends DurableObject {
       this.sendLobby();
       this.broadcast({ t: "info", msg: `${p.name} 重新连接了` });
       if (this.room.phase === "playing" && this.engine) this.sendBoardTo(p);
+      await this.record(ws, {
+        kind: "casual.join",
+        result: "ok",
+        actor_name: p.name,
+        target_name: this.room.roomId,
+        meta: { game: this.room.game, roomId: this.room.roomId, seat: p.seat, reconnect: true },
+      });
       await this.persist();
       return;
     }
     if (this.room.phase !== "lobby") {
+      await this.record(ws, {
+        kind: "casual.join",
+        result: "fail",
+        reason: "IN_GAME",
+        actor_name: name,
+        target_name: this.room.roomId,
+        meta: { game: this.room.game, roomId: this.room.roomId },
+      });
       this.send(ws, { t: "error", msg: "房间已开局，请稍后再加入" });
       return;
     }
     if (msg.game && CASUAL_GAMES.includes(msg.game) && this.players.length === 0) this.room.game = msg.game;
     if (this.players.length >= maxPlayersFor(this.room.game)) {
+      await this.record(ws, {
+        kind: "casual.join",
+        result: "fail",
+        reason: "ROOM_FULL",
+        actor_name: name,
+        target_name: this.room.roomId,
+        meta: { game: this.room.game, roomId: this.room.roomId },
+      });
       this.send(ws, { t: "error", msg: "房间已满" });
       return;
     }
@@ -436,6 +500,13 @@ export class CasualDO extends DurableObject {
     });
     this.broadcast({ t: "info", msg: `${name} 进入了房间` });
     this.sendLobby();
+    await this.record(ws, {
+      kind: "casual.join",
+      result: "ok",
+      actor_name: p.name,
+      target_name: this.room.roomId,
+      meta: { game: this.room.game, roomId: this.room.roomId, seat: p.seat, host, reconnect: false },
+    });
     await this.persist();
   }
 
@@ -480,6 +551,20 @@ export class CasualDO extends DurableObject {
     this.engine = new CasualGame(this.room.game, this.players, {
       goSize: this.room.goSize,
       botDifficulty: this.room.botDifficulty,
+    });
+    await this.record(this.sockets.get(this.room.hostId), {
+      kind: "game.start",
+      result: "ok",
+      actor_name: (this.players.find((p) => p.id === this.room.hostId) || {}).name,
+      target_name: this.room.roomId,
+      meta: {
+        game: this.room.game,
+        roomId: this.room.roomId,
+        replay: !!replay,
+        players: this.players.length,
+        bots: this.players.filter((p) => p.isBot).length,
+        goSize: this.room.goSize,
+      },
     });
     if (this.room.game === "c24") {
       this.broadcast({ t: "start", game: "c24", total: this.room.roundTotal });
@@ -565,6 +650,14 @@ export class CasualDO extends DurableObject {
     const msg = this.engine.botMove(id);
     if (!msg) return;
     const res = this.engine.handle(id, msg);
+    await this.record(null, {
+      kind: "game.action",
+      result: res && res.ok ? "ok" : "fail",
+      reason: res && !res.ok ? res.error || "REJECTED" : undefined,
+      actor_name: p.name,
+      target_name: this.room.roomId,
+      meta: { game: this.room.game, roomId: this.room.roomId, act: msg && msg.t, bot: true },
+    });
     await this.dispatch(res, p, true);
   }
 
@@ -701,6 +794,24 @@ export class CasualDO extends DurableObject {
     this.clearTimers();
     this.room.phase = "over";
     this.engine.over = true;
+    await this.record(null, {
+      kind: "game.over",
+      result: "ok",
+      target_name: this.room.roomId,
+      meta: {
+        game: this.room.game,
+        roomId: this.room.roomId,
+        round_index: this.room.roundIndex || 0,
+        winner: (over && (over.winner || over.winnerId)) || undefined,
+        ranking: Array.isArray(over && over.ranking)
+          ? over.ranking.map((r) => ({
+              id: r.id,
+              name: (this.players.find((p) => p.id === r.id) || {}).name || "",
+              value: r.value,
+            }))
+          : undefined,
+      },
+    });
     const delay = OVER_RETURN_DELAY;
     this.room.overDue = Date.now() + delay;
     this.broadcast(over);
@@ -757,6 +868,18 @@ export class CasualDO extends DurableObject {
       if (this.sockets.get(id) === ws) this.sockets.delete(id);
     }
     if (!p) return;
+    await this.record(ws, {
+      kind: "casual.leave",
+      result: "ok",
+      actor_name: p.name,
+      target_name: this.room && this.room.roomId,
+      meta: {
+        game: this.room && this.room.game,
+        roomId: this.room && this.room.roomId,
+        phase: this.room && this.room.phase,
+        seat: p.seat,
+      },
+    });
     if (this.room && (this.room.phase === "lobby" || this.room.phase === "over")) {
       this.players = this.players.filter((x) => x.id !== id);
       if (ws) { try { ws.close(1000, "leave"); } catch {} }
@@ -798,6 +921,14 @@ export class CasualDO extends DurableObject {
     const p = this.players.find((x) => x.id === id);
     if (!p || !this.room) return;
     p.connected = false;
+    await this.record(ws, {
+      kind: "casual.disconnect",
+      result: "ok",
+      actor_name: p.name,
+      target_name: this.room.roomId,
+      meta: { game: this.room.game, roomId: this.room.roomId, phase: this.room.phase, seat: p.seat },
+    });
+    this.socketMeta.delete(ws);
     if (this.room.phase === "lobby") {
       this.scheduleLobbyReap(p);
       if (!hasConnectedHuman(this.players)) this.scheduleEmptyCleanup(LOBBY_REAP_DELAY);

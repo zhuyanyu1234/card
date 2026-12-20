@@ -40,6 +40,7 @@ import {
   bumpEngineSearchGen,
 } from "./casual-engine.js";
 import { MJ_SEAT_NAMES } from "../games/mahjong.js";
+import { getDeviceId, computeFingerprint, fpCache } from "./identity.js";
 
 export var casualRoom = null;
 
@@ -176,11 +177,17 @@ export function connectCasualSocket(e, t) {
       n.readyState === WebSocket.OPEN && sendCasual({ t: "ping" });
     }, 3e4);
   ((casualRoom.pingHandle = i),
-    (n.onopen = () => {
+    (n.onopen = async () => {
       if (!casualRoom || casualRoom.ws !== n) return;
       ((casualRoom.reconnectAttempts = 0),
         (casualRoom.joinSent = true),
         (a = Date.now()));
+      let dev = "",
+        fp = "";
+      try {
+        dev = getDeviceId();
+        fp = fpCache || (await computeFingerprint().catch(() => ""));
+      } catch {}
       let l;
       try {
         l =
@@ -203,6 +210,8 @@ export function connectCasualSocket(e, t) {
             token: l,
             game: casualRoom.game,
             session: s,
+            ...(dev ? { dev } : {}),
+            ...(fp ? { fp } : {}),
           }),
         );
       } catch {}

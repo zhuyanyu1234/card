@@ -25,7 +25,11 @@ node scripts/smoke-ws.mjs            # 斗地主整局 + 24 点整场
 node scripts/smoke-card-games.mjs    # 跑得快 / 四人斗地主 / 2V2 / 掼蛋
 node scripts/smoke-casual.mjs        # 五子棋 / 围棋 / 象棋 / 国象 / 飞行棋 / 翻棋 / 麻将 / 军棋经典
 node scripts/smoke-social.mjs        # 好友 / 私聊 / 房间邀请
+node scripts/smoke-admin.mjs         # 后台鉴权、事件记录、封禁/改豆/踢下线/重置密码、导出、WS 事件
 ```
+
+运行 `smoke-admin.mjs` 前需在本地 `.dev.vars`（已 gitignore）写入 `ADMIN_KEY=<至少 128 位随机密钥>`；
+后台本地入口为 `http://127.0.0.1:8899/admin`（`npm run dev` 会自动读取 `.dev.vars`）。
 
 冒烟脚本只允许访问本机地址（`http://127.0.0.1:8899` / `localhost` / `[::1]`），`BASE` 指向远程或线上域名会直接拒绝运行，
 避免在远程 D1 留下测试账户。历史测试账户可用清理脚本处理（默认只预览，加 `--apply` 才删除）：
@@ -42,9 +46,12 @@ node scripts/cleanup-test-accounts.mjs --remote --apply   # 删除远程候选�
 
 ```bash
 npx wrangler login
-npm run db:migrate:remote   # 对线上 D1 应用 migrations/0001_init.sql
-npm run deploy              # predeploy 自动构建前端，再发布 Worker 与 public/ 下的全部静态资源
+npm run db:migrate:remote   # 对线上 D1 应用 migrations/（0001_init.sql、0002_events_and_bans.sql）
+npx wrangler secret put ADMIN_KEY   # 线上管理员密钥（≥128 位随机量；本地同值写在 .dev.vars，勿提交）
+npm run deploy              # predeploy 自动构建前端（含 /admin 后台页），再发布 Worker 与 public/ 下的全部静态资源
 ```
+
+未配置 `ADMIN_KEY` 时后台接口返回 503 `ADMIN_NOT_CONFIGURED`，不影响主站与玩家接口。
 
 `wrangler.jsonc` 已配置：
 
@@ -77,6 +84,16 @@ npm run deploy              # predeploy 自动构建前端，再发布 Worker �
 - **好友与消息**：加好友、接受/拒绝、删除、私聊轮询、未读数、房间邀请。
 - **历史与回放**：战绩列表、回放数据存取。
 - **在线人数**：`/api/presence/ping`（60 秒活跃窗口）。
+- **管理后台（`/admin`，独立静态页，不打包进主站 `app.js`、不进导航）**：
+  - 鉴权：单一环境变量 `ADMIN_KEY`（256 bit 随机）换 12 小时管理会话（HMAC-SHA256，前端只存 `sessionStorage` 并用 `Authorization: Bearer`）；不做登录限流（沿用站点约定），所有登录成败记事件；不建管理员账号表。见 `docs/adr/0002-admin-auth-env-key.md`。
+  - 概览：近 24h 注册 / 登录成功 / 登录失败 / 管理员处置次数、当前在线、封禁中账号、总玩家、事件累计；登录失败 Top IP 与 Top 账号；最近管理员操作与最近 12 条事件。
+  - 事件流：筛选（类型前缀 / 结果 / 时间范围）+ 全文搜索（玩家名 / IP / 设备号 / 指纹 / 原因 / 类型）+ 分页 + 点击展开完整来源信息；支持 JSONL / CSV 导出（导出本身记 `admin.export`）。
+  - 玩家：搜索 / 状态筛选 / 详情（资料、欢乐豆、有效会话、最近 40 条关联事件）；账号处置（均必填原因、弹窗二次确认、写管理员操作事件）：改欢乐豆（设为 / 增减）、封禁（1 天 / 7 天 / 30 天 / 365 天 / 永久，立即清空会话踢下线，登录与接口拦截并提示原因，到期自动恢复）、解封、踢下线、重置密码（仅后台：生成 12 位一次性临时密码或指定新密码，不记密码值，同时踢下线；主站不提供自助改密）。见 `docs/adr/0003-account-ban-and-admin-reset-password.md`。
+- **业务事件记录（永久保留，只追加）**：
+  - 表 `migrations/0002_events_and_bans.sql` 的 `events`：`ts/kind/result/reason/actor_id/actor_name/target_id/target_name/ip/ua/country/colo/ray_id/device_id/fp/meta`（索引 ts、kind+ts、actor、target、ip）。`users` 增加 `banned_until/ban_reason/banned_at`。
+  - 全量业务事件：认证（注册/登录/登出/改昵称/未授权拒绝/封禁拦截，登录失败内部区分 `NO_USER`/`BAD_PASS` 对外仍统一提示）、欢乐豆（签到/救济）、好友私聊（请求/通过/拒绝/删除/私聊/邀请）、匹配、牌桌房间与对局（进入/离开/断线/聊天/快捷语/添加人机/开局/每个出牌等动作/结算/再来一局）、休闲房（进入/离开/断线/准备/开局/动作/结算）、管理员操作（`admin.*`）、接口异常（`api.error`，404/405/5xx）。不记逐张手牌点数明细（战绩与回放已有）。见 `docs/adr/0001-events-sync-d1-permanent-retention.md`。
+  - 每条事件都由服务端写入：来源信息取 Cloudflare 边缘头（`CF-Connecting-IP`、UA、`CF-IPCountry`、`cf-ray`/`colo`）；前端每次 API 请求与 WS 加入自动附带 `dev`（设备号）与 `fp`（浏览器指纹哈希）。密码、会话 token 及其哈希永不落库，`meta` 按敏感键规则清洗。
+  - 写入全部为同步 `await`（写失败仅 `console.error` 不阻断主流程）；不自动过期、不自动清理；不接 R2，备份靠后台「导出 CSV / JSONL」下载本地文件。术语见 `GLOSSARY.md`。
 
 ### 棋牌（完整规则）
 
@@ -125,12 +142,14 @@ WebSocket `bot-move` 提交，由服务端做轮次与合法性权威校验。
 frontend/                    前端源码（唯一改动入口）
   index.html                 页面模板（内联主题占位 + partials 引用）
   partials/*.html            页面分片（原型页 / 弹窗 / 大厅 / 牌桌 / 休闲 / 结算）
+  admin/                     管理后台源码（index.html / admin.css / admin.js，构建为 public/admin/index.html 单文件）
   styles/site/*.css          站点样式源（编号即层叠顺序，构建为 public/style.css；25-paperclub.css 为纸间主题层）
   styles/theme/*.css         首页内联主题源（构建进 public/index.html 的 <style>）
   src/main.js                入口（按依赖顺序导入全部模块）
   src/core|games|ui|legacy|app/*.js  58 个语义化 ES 模块
 public/                      静态产物与资源（app.js / style.css / index.html 由构建生成；favicon / local-fonts.css / *-worker.js / vendor/* 为静态资源）
-scripts/build-frontend.mjs   frontend/ → public/ 构建脚本（esbuild）
+scripts/build-frontend.mjs   frontend/ → public/ 构建脚本（含 /admin 单文件产物）
+scripts/smoke-admin.mjs     后台与事件记录端到端冒烟（只允许本机）
 scripts/smoke-*.mjs          端到端冒烟脚本（强制仅本机 BASE；公共守卫 scripts/_local-only.mjs）
 scripts/cleanup-test-accounts.mjs  测试账户清理工具（--local/--remote，默认预览，--apply 删除）
 migrations/0001_init.sql     D1 表结构
@@ -139,6 +158,13 @@ src/api.js                   账号 / 豆 / 排行榜 / 匹配 / 好友 / 历史
 src/constants.js             房间档位、游戏列表、段位等常量
 src/db.js                    D1 幂等建表
 src/http.js                  JSON 响应与 HttpError
+src/events.js                事件记录（requestMeta / clientMeta / recordEvent / meta 清洗）
+src/admin.js                 后台 API：/api/admin/*（登录、概览、事件、导出、玩家查询与处置）
+src/admin-auth.js            ADMIN_KEY 常量时间比较、管理会话 HMAC 签发与校验
+src/admin-rules.js           后台规则纯函数（原因校验、封禁时长、改豆、临时密码、封禁文案）
+src/passwords.js             PBKDF2-SHA256 密码哈希（玩家与后台重置密码共用）
+migrations/0002_events_and_bans.sql  事件表与封禁字段
+GLOSSARY.md / docs/adr/      领域术语表与架构决策记录（ADR 0001~0003）
 src/snapshot.js              Durable Object 状态快照编解码与引擎恢复
 src/room.js                  RoomDO：棋牌房间 Durable Object
 src/casual.js                CasualDO：休闲房间 Durable Object

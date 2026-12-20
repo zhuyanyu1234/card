@@ -10,7 +10,7 @@
  * 本地 dev / 线上 deploy 前由 npm 的 predev / predeploy 自动执行。
  */
 import { build, transformSync } from "esbuild";
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -56,8 +56,31 @@ const html = template
   );
 writeFileSync(join(pub, "index.html"), html);
 
+// 4) 管理后台：frontend/admin/{index.html,admin.css,admin.js} → public/admin/index.html（单文件内联，独立入口）
+const adminDir = join(frontend, "admin");
+let adminBuiltSize = 0;
+try {
+  readFileSync(join(adminDir, "index.html"), "utf8");
+  const adminCss = minifyCss(readFileSync(join(adminDir, "admin.css"), "utf8"));
+  const adminJs = transformSync(readFileSync(join(adminDir, "admin.js"), "utf8"), {
+    loader: "js",
+    minify: true,
+    target: "es2020",
+    legalComments: "none",
+  }).code;
+  const adminHtml = readFileSync(join(adminDir, "index.html"), "utf8")
+    .replace("/* @include admin.css */", () => adminCss)
+    .replace("// @include admin.js", () => adminJs);
+  mkdirSync(join(pub, "admin"), { recursive: true });
+  writeFileSync(join(pub, "admin", "index.html"), adminHtml);
+  adminBuiltSize = Buffer.byteLength(adminHtml);
+} catch (err) {
+  console.warn("admin build skipped:", err && err.message);
+}
+
 const kb = (n) => `${(n / 1024).toFixed(1)}KB`;
 console.log("build-frontend:");
 console.log(`  app.js     ${kb(readFileSync(join(pub, "app.js")).length)}`);
 console.log(`  style.css  ${kb(readFileSync(join(pub, "style.css")).length)}`);
 console.log(`  index.html ${kb(readFileSync(join(pub, "index.html")).length)}`);
+if (adminBuiltSize) console.log(`  admin      ${kb(adminBuiltSize)}`);

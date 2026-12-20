@@ -10,6 +10,7 @@ import {
   restoreCardEngine,
 } from "./snapshot.js";
 import { hasConnectedHuman } from "./lifecycle.js";
+import { recordEvent, requestMeta } from "./events.js";
 
 const STORAGE_KEY = "room-state";
 const EMPTY_PLAYING_GRACE = 30000;
@@ -43,6 +44,7 @@ export class RoomDO extends DurableObject {
     this.seats = [];
     this.seatSockets = new Map();
     this.socketSeats = new Map();
+    this.socketMeta = new Map();
     this.engine = null;
     this.botTimer = null;
     this.botScheduledAt = 0;
@@ -238,6 +240,14 @@ export class RoomDO extends DurableObject {
     await this.persist();
   }
 
+  async record(ws, evt) {
+    try {
+      await ensureDb(this.env);
+      const m = (ws && this.socketMeta.get(ws)) || {};
+      await recordEvent(this.env, { ...m, ...evt });
+    } catch {}
+  }
+
   async fetch(request) {
     const upgrade = request.headers.get("Upgrade");
     if (!upgrade || upgrade.toLowerCase() !== "websocket") {
@@ -263,6 +273,7 @@ export class RoomDO extends DurableObject {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     server.accept();
+    this.socketMeta.set(server, { ...requestMeta(request) });
     server.addEventListener("message", (ev) => {
       this.onMessage(server, ev.data).catch((err) => {
         console.error("room message error", err && err.stack ? err.stack : err);
@@ -403,12 +414,32 @@ export class RoomDO extends DurableObject {
     if (msg.t === "leave") return this.onLeave(ws, seat);
     if (msg.t === "emote") {
       const text = String(msg.text || "").slice(0, 30);
-      if (text) this.broadcast({ t: "emote", name: seat.name, text });
+      if (text) {
+        this.broadcast({ t: "emote", name: seat.name, text });
+        await this.record(ws, {
+          kind: "room.emote",
+          result: "ok",
+          actor_id: seat.userId || undefined,
+          actor_name: seat.name,
+          target_name: this.room.roomId,
+          meta: { game: this.room.game, text },
+        });
+      }
       return;
     }
     if (msg.t === "chat") {
       const text = String(msg.text || "").trim().slice(0, 120);
-      if (text) this.broadcast({ t: "info", msg: `${seat.name}：${text}` });
+      if (text) {
+        this.broadcast({ t: "info", msg: `${seat.name}：${text}` });
+        await this.record(ws, {
+          kind: "room.chat",
+          result: "ok",
+          actor_id: seat.userId || undefined,
+          actor_name: seat.name,
+          target_name: this.room.roomId,
+          meta: { game: this.room.game, text },
+        });
+      }
       return;
     }
     if (msg.t === "trustee") {
@@ -442,6 +473,11 @@ export class RoomDO extends DurableObject {
     await ensureDb(this.env);
     if (!this.room) this.room = { roomId: "room", game: "ddz", roomType: "novice", hostId: "", hidden: false, difficulty: "easy", status: "lobby" };
     const name = String(msg.name || "玩家").trim().slice(0, 12) || "玩家";
+    this.socketMeta.set(ws, {
+      ...(this.socketMeta.get(ws) || {}),
+      device_id: msg.dev || null,
+      fp: msg.fp || null,
+    });
     let seat = this.seatByToken(msg.token);
     if (seat) {
       // Reconnect with the saved token.
@@ -471,16 +507,46 @@ export class RoomDO extends DurableObject {
         this.send(ws, this.lobbyPayload());
         this.broadcast({ t: "state", ...this.buildStatePayload(seat.seat), seats: this.seatsMeta() });
       }
+      await this.record(ws, {
+        kind: "room.join",
+        result: "ok",
+        actor_id: seat.userId || undefined,
+        actor_name: seat.name,
+        target_name: this.room.roomId,
+        meta: {
+          game: this.room.game,
+          roomType: this.room.roomType,
+          roomId: this.room.roomId,
+          seat: seat.seat,
+          reconnect: true,
+        },
+      });
       await this.persist();
       return;
     }
 
     if (this.room.status !== "lobby") {
+      await this.record(ws, {
+        kind: "room.join",
+        result: "fail",
+        reason: "IN_GAME",
+        actor_name: name,
+        target_name: this.room.roomId,
+        meta: { game: this.room.game, roomType: this.room.roomType, roomId: this.room.roomId },
+      });
       this.send(ws, { t: "error", msg: "房间已开局，请等待本局结束或换一个房间" });
       return;
     }
     const max = maxPlayersFor(this.room.game);
     if (this.seats.length >= max) {
+      await this.record(ws, {
+        kind: "room.join",
+        result: "fail",
+        reason: "ROOM_FULL",
+        actor_name: name,
+        target_name: this.room.roomId,
+        meta: { game: this.room.game, roomType: this.room.roomType, roomId: this.room.roomId },
+      });
       this.send(ws, { t: "error", msg: "房间已满" });
       return;
     }
@@ -530,6 +596,21 @@ export class RoomDO extends DurableObject {
     for (const s of this.seats) this.send(this.seatSockets.get(s.id), { t: "state", ...this.buildStatePayload(s.seat), seats: this.seatsMeta(), view: null, handsLeft: null, turnDeadline: 0 });
     await this.touchMeta(this.seats.filter((s) => s.connected).length);
     if (this.room.fromMatch && !this.engine) this.scheduleMatchStart();
+    await this.record(ws, {
+      kind: "room.join",
+      result: "ok",
+      actor_id: user ? user.id : undefined,
+      actor_name: seat.name,
+      target_name: this.room.roomId,
+      meta: {
+        game: this.room.game,
+        roomType: this.room.roomType,
+        roomId: this.room.roomId,
+        seat: seat.seat,
+        host: seat.id === this.room.hostId,
+        fromMatch: !!this.room.fromMatch,
+      },
+    });
     await this.persist();
   }
 
@@ -567,6 +648,7 @@ export class RoomDO extends DurableObject {
   async beginStart() {
     if (!this.room || this.room.status !== "lobby") return;
     this.cancelEmptyCleanup();
+    const hostSeat = this.seats.find((s) => s.id === this.room.hostId);
     const max = maxPlayersFor(this.room.game);
     let added = 0;
     while (this.seats.length < max) {
@@ -601,6 +683,21 @@ export class RoomDO extends DurableObject {
     this.broadcast({ t: "info", msg: GAME_INFO[this.room.game] || GAME_INFO.ddz });
     await this.touchMeta(0);
     await this.persist();
+    await this.record(this.seatSockets.get(this.room.hostId), {
+      kind: "game.start",
+      result: "ok",
+      actor_id: hostSeat && hostSeat.userId ? hostSeat.userId : undefined,
+      actor_name: hostSeat ? hostSeat.name : undefined,
+      target_name: this.room.roomId,
+      meta: {
+        game: this.room.game,
+        roomId: this.room.roomId,
+        roomType: this.room.roomType,
+        bots_added: added,
+        humans: this.seats.filter((s) => !s.isBot).length,
+        fromMatch: !!this.room.fromMatch,
+      },
+    });
     this.broadcastCurrentState();
     this.startBotWatch();
     this.scheduleBots(this.initialBotSeats());
@@ -616,7 +713,7 @@ export class RoomDO extends DurableObject {
     return [];
   }
 
-  onAddBot(ws, seat) {
+  async onAddBot(ws, seat) {
     if (this.room.status !== "lobby") return;
     if (seat.id !== this.room.hostId) return this.send(ws, { t: "error", msg: "只有房主可以添加机器人" });
     if (this.seats.length >= maxPlayersFor(this.room.game)) return this.send(ws, { t: "error", msg: "房间已满" });
@@ -636,6 +733,14 @@ export class RoomDO extends DurableObject {
     });
     this.seats.sort((a, b) => a.seat - b.seat);
     this.broadcast(this.lobbyPayload());
+    await this.record(ws, {
+      kind: "room.addbot",
+      result: "ok",
+      actor_id: seat.userId || undefined,
+      actor_name: seat.name,
+      target_name: this.room.roomId,
+      meta: { game: this.room.game, seats: this.seats.length },
+    });
     this.persistSoon();
   }
 
@@ -733,11 +838,41 @@ export class RoomDO extends DurableObject {
       console.error("bot rejected", seatNo, msg, res.error);
       return;
     }
+    await this.record(null, {
+      kind: "game.action",
+      result: "ok",
+      actor_name: seat.name,
+      target_name: this.room.roomId,
+      meta: {
+        game: this.room.game,
+        roomId: this.room.roomId,
+        act: msg && msg.t,
+        cards: Array.isArray(msg && msg.cards) ? msg.cards.length : undefined,
+        phase: this.engine.phase,
+        bot: true,
+      },
+    });
     await this.afterEngineResult(seat, res);
   }
 
   async applyEngineAction(seat, msg, ws) {
     const res = this.engine.handle(seat.seat, msg);
+    await this.record(ws, {
+      kind: "game.action",
+      result: res.ok ? "ok" : "fail",
+      reason: res.ok ? undefined : res.error || "REJECTED",
+      actor_id: seat.userId || undefined,
+      actor_name: seat.name,
+      target_name: this.room.roomId,
+      meta: {
+        game: this.room.game,
+        roomId: this.room.roomId,
+        act: msg && msg.t,
+        cards: Array.isArray(msg && msg.cards) ? msg.cards.length : undefined,
+        phase: this.engine && this.engine.phase,
+        bot: false,
+      },
+    });
     if (!res.ok) {
       this.send(ws, { t: "error", msg: res.error || "操作失败" });
       return;
@@ -792,6 +927,31 @@ export class RoomDO extends DurableObject {
     const anyHuman = this.seats.some((s) => !s.isBot);
     const pve = this.seats.some((s) => s.isBot);
     const names = this.seats.slice().sort((a, b) => a.seat - b.seat).map((s) => s.name);
+    await this.record(null, {
+      kind: "game.over",
+      result: "ok",
+      target_name: this.room.roomId,
+      meta: {
+        game: this.room.game,
+        roomId: this.room.roomId,
+        roomType: this.room.roomType,
+        pve,
+        fromMatch: !!this.room.fromMatch,
+        multiplier: e.finalMultiplier || e.multiplier || 1,
+        spring: !!e.spring,
+        landlord_seat: Number.isInteger(e.landlord) ? e.landlord : undefined,
+        seats: this.seats
+          .slice()
+          .sort((a, b) => a.seat - b.seat)
+          .map((s) => ({
+            seat: s.seat,
+            name: s.name,
+            bot: !!s.isBot,
+            delta: Number(scoreDelta[s.seat] || 0),
+            beans_after: Math.max(0, (Number(s.beans) || 0) + Number(scoreDelta[s.seat] || 0)),
+          })),
+      },
+    });
     let replaySaved = false;
     for (const s of this.seats) {
       const d = Number(scoreDelta[s.seat] || 0);
@@ -861,6 +1021,14 @@ export class RoomDO extends DurableObject {
     this.rematchVotes.clear();
     this.room.status = "playing";
     this.broadcast({ t: "info", msg: "新的一局开始" });
+    await this.record(ws, {
+      kind: "game.rematch",
+      result: "ok",
+      actor_id: seat.userId || undefined,
+      actor_name: seat.name,
+      target_name: this.room.roomId,
+      meta: { game: this.room.game, roomId: this.room.roomId },
+    });
     this.broadcastCurrentState();
     this.startBotWatch();
     this.scheduleBots(this.initialBotSeats());
@@ -868,6 +1036,19 @@ export class RoomDO extends DurableObject {
   }
 
   async onLeave(ws, seat) {
+    await this.record(ws, {
+      kind: "room.leave",
+      result: "ok",
+      actor_id: seat.userId || undefined,
+      actor_name: seat.name,
+      target_name: this.room && this.room.roomId,
+      meta: {
+        game: this.room && this.room.game,
+        roomId: this.room && this.room.roomId,
+        lobby: !!(this.room && this.room.status === "lobby"),
+        seat: seat.seat,
+      },
+    });
     if (this.room && this.room.status === "lobby") {
       this.cancelLobbySeatCleanup(seat);
       this.seats = this.seats.filter((s) => s.id !== seat.id);
@@ -918,6 +1099,21 @@ export class RoomDO extends DurableObject {
     const seat = this.socketSeat(ws);
     this.socketSeats.delete(ws);
     if (!seat) return;
+    await this.record(ws, {
+      kind: "room.disconnect",
+      result: "ok",
+      actor_id: seat.userId || undefined,
+      actor_name: seat.name,
+      target_name: this.room && this.room.roomId,
+      meta: {
+        game: this.room && this.room.game,
+        roomId: this.room && this.room.roomId,
+        status: this.room && this.room.status,
+        phase: this.engine && this.engine.phase,
+        seat: seat.seat,
+      },
+    });
+    this.socketMeta.delete(ws);
     if (this.seatSockets.get(seat.id) === ws) this.seatSockets.delete(seat.id);
     seat.connected = false;
     if (!this.room) return;

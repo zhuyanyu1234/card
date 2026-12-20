@@ -1,5 +1,9 @@
 import { ensureDb, beijingDay } from "./db.js";
 import { HttpError, json, readJson, isUniqueViolation } from "./http.js";
+import { makePasswordHash, verifyPassword } from "./passwords.js";
+import { recordEvent, requestMeta, clientMeta } from "./events.js";
+import { handleAdmin } from "./admin.js";
+import { bannedMessage } from "./admin-rules.js";
 import {
   ROOMS,
   roomConfig,
@@ -11,55 +15,12 @@ import {
   GAME_NAMES,
 } from "./constants.js";
 
-const encoder = new TextEncoder();
 const SESSION_TTL = 30 * 24 * 3600 * 1000;
-
-function toB64(bytes) {
-  let s = "";
-  for (const b of new Uint8Array(bytes)) s += String.fromCharCode(b);
-  return btoa(s);
-}
-
-function fromB64(str) {
-  const bin = atob(str);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
 
 function randomToken(bytes = 24) {
   const buf = new Uint8Array(bytes);
   crypto.getRandomValues(buf);
   return Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function hashPassword(pass, saltB64, iterations = 60000) {
-  const salt = fromB64(saltB64);
-  const key = await crypto.subtle.importKey("raw", encoder.encode(pass), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
-    key,
-    256,
-  );
-  return toB64(bits);
-}
-
-async function makePasswordHash(pass) {
-  const salt = new Uint8Array(16);
-  crypto.getRandomValues(salt);
-  const saltB64 = toB64(salt);
-  const hash = await hashPassword(pass, saltB64);
-  return `pbkdf2$60000$${saltB64}$${hash}`;
-}
-
-async function verifyPassword(pass, stored) {
-  const [scheme, iters, saltB64, expected] = String(stored || "").split("$");
-  if (scheme !== "pbkdf2" || !saltB64 || !expected) return false;
-  const actual = await hashPassword(pass, saltB64, Number(iters) || 60000);
-  if (actual.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < actual.length; i++) diff |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
-  return diff === 0;
 }
 
 async function createSession(env, userId) {
@@ -74,19 +35,27 @@ async function createSession(env, userId) {
 async function authUser(env, body, { required = true } = {}) {
   const token = typeof body.token === "string" ? body.token : "";
   if (!token) {
-    if (required) throw new HttpError(401, "未登录", "NOAUTH");
+    if (required) throw new HttpError(401, "未登录", "NOAUTH", { reason: "no_token" });
     return null;
   }
   const row = await env.DB.prepare(
-    `SELECT u.id, u.name, u.nick, u.beans, u.stars, u.games, u.wins, s.expires_at
+    `SELECT u.id, u.name, u.nick, u.beans, u.stars, u.games, u.wins, u.banned_until, u.ban_reason, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token = ? AND s.expires_at > ?`,
   )
     .bind(token, Date.now())
     .first();
   if (!row) {
-    if (required) throw new HttpError(401, "未登录", "NOAUTH");
+    if (required) throw new HttpError(401, "未登录", "NOAUTH", { reason: "invalid_session" });
     return null;
+  }
+  if (Number(row.banned_until || 0) > Date.now()) {
+    throw new HttpError(403, bannedMessage(row), "BANNED", {
+      banned_until: row.banned_until,
+      ban_reason: row.ban_reason || "",
+      actor_id: row.id,
+      actor_name: row.name,
+    });
   }
   return row;
 }
@@ -147,12 +116,27 @@ function seasonRow(row) {
   };
 }
 
-async function handleAuth(env, path, body) {
+async function handleAuth(env, path, body, meta = {}) {
   const now = Date.now();
+  const cm = clientMeta(body);
 
   if (path === "/auth/register") {
-    const name = validateName((body.name || "").trim());
-    const pass = validatePass(body.pass || "");
+    let name = "";
+    let pass = "";
+    try {
+      name = validateName((body.name || "").trim());
+      pass = validatePass(body.pass || "");
+    } catch (err) {
+      await recordEvent(env, {
+        ...meta,
+        ...cm,
+        kind: "auth.register",
+        result: "fail",
+        reason: err.code || "BAD_INPUT",
+        actor_name: String(body.name || "").trim().slice(0, 32),
+      });
+      throw err;
+    }
     const nick = name;
     const passHash = await makePasswordHash(pass);
     let result;
@@ -163,11 +147,24 @@ async function handleAuth(env, path, body) {
         .bind(name, nick, passHash, now)
         .run();
     } catch (err) {
-      if (isUniqueViolation(err)) throw new HttpError(409, "用户名已被注册", "NAME_TAKEN");
+      if (isUniqueViolation(err)) {
+        await recordEvent(env, { ...meta, ...cm, kind: "auth.register", result: "fail", reason: "NAME_TAKEN", actor_name: name });
+        throw new HttpError(409, "用户名已被注册", "NAME_TAKEN");
+      }
+      await recordEvent(env, { ...meta, ...cm, kind: "auth.register", result: "fail", reason: "ERROR", actor_name: name });
       throw err;
     }
     const userId = Number(result.meta.last_row_id);
     const token = await createSession(env, userId);
+    await recordEvent(env, {
+      ...meta,
+      ...cm,
+      kind: "auth.register",
+      result: "ok",
+      actor_id: userId,
+      actor_name: name,
+      meta: { nick },
+    });
     return { token, name, nick };
   }
 
@@ -175,10 +172,37 @@ async function handleAuth(env, path, body) {
     const name = String(body.name || "").trim();
     const pass = String(body.pass || "");
     const row = await env.DB.prepare("SELECT * FROM users WHERE name = ? COLLATE NOCASE").bind(name).first();
-    if (!row || !(await verifyPassword(pass, row.pass_hash))) {
+    const passOk = !!row && (await verifyPassword(pass, row.pass_hash));
+    if (!passOk) {
+      await recordEvent(env, {
+        ...meta,
+        ...cm,
+        kind: "auth.login",
+        result: "fail",
+        reason: row ? "BAD_PASS" : "NO_USER",
+        actor_id: row ? row.id : undefined,
+        actor_name: name.slice(0, 32),
+      });
       throw new HttpError(401, "用户名或密码错误", "BADAUTH");
     }
+    if (Number(row.banned_until || 0) > now) {
+      await recordEvent(env, {
+        ...meta,
+        ...cm,
+        kind: "auth.login",
+        result: "fail",
+        reason: "BANNED",
+        actor_id: row.id,
+        actor_name: row.name,
+        meta: { banned_until: row.banned_until, ban_reason: row.ban_reason || "" },
+      });
+      throw new HttpError(403, bannedMessage(row), "BANNED", {
+        banned_until: row.banned_until,
+        ban_reason: row.ban_reason || "",
+      });
+    }
     const token = await createSession(env, row.id);
+    await recordEvent(env, { ...meta, ...cm, kind: "auth.login", result: "ok", actor_id: row.id, actor_name: row.name });
     return { token, name: row.name, nick: row.nick || row.name };
   }
 
@@ -192,12 +216,29 @@ async function handleAuth(env, path, body) {
     const nick = validateName((body.nick || "").trim());
     if (nick === (user.nick || user.name)) return { nick, unchanged: true };
     await env.DB.prepare("UPDATE users SET nick = ? WHERE id = ?").bind(nick, user.id).run();
+    await recordEvent(env, {
+      ...meta,
+      ...cm,
+      kind: "auth.rename",
+      result: "ok",
+      actor_id: user.id,
+      actor_name: user.name,
+      meta: { from: user.nick || user.name, to: nick },
+    });
     return { nick, unchanged: false };
   }
 
   if (path === "/auth/logout") {
     if (typeof body.token === "string" && body.token) {
+      const srow = await env.DB.prepare(
+        "SELECT u.id, u.name FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?",
+      )
+        .bind(body.token)
+        .first();
       await env.DB.prepare("DELETE FROM sessions WHERE token = ?").bind(body.token).run();
+      if (srow) {
+        await recordEvent(env, { ...meta, ...cm, kind: "auth.logout", result: "ok", actor_id: srow.id, actor_name: srow.name });
+      }
     }
     return { ok: true };
   }
@@ -205,9 +246,10 @@ async function handleAuth(env, path, body) {
   throw new HttpError(404, "接口不存在", "NOTFOUND");
 }
 
-async function handleBeans(env, path, body) {
+async function handleBeans(env, path, body, meta = {}) {
   const user = await authUser(env, body);
   const today = beijingDay();
+  const cm = clientMeta(body);
 
   if (path === "/beans/get") {
     const rank = rankForBeans(user.beans);
@@ -260,6 +302,15 @@ async function handleBeans(env, path, body) {
       env.DB.prepare("UPDATE users SET beans = beans + ? WHERE id = ?").bind(amount, user.id),
     ]);
     const row = await env.DB.prepare("SELECT beans FROM users WHERE id = ?").bind(user.id).first();
+    await recordEvent(env, {
+      ...meta,
+      ...cm,
+      kind: "beans.signin",
+      result: "ok",
+      actor_id: user.id,
+      actor_name: user.name,
+      meta: { amount, streak, day: today },
+    });
     return { beans: row.beans, amount, streak, day: today };
   }
 
@@ -281,7 +332,17 @@ async function handleBeans(env, path, body) {
       env.DB.prepare("UPDATE users SET beans = beans + ? WHERE id = ?").bind(amount, user.id),
     ]);
     const row = await env.DB.prepare("SELECT beans FROM users WHERE id = ?").bind(user.id).first();
-    return { beans: row.beans, amount, left: Math.max(0, 3 - next) };
+    const left = Math.max(0, 3 - next);
+    await recordEvent(env, {
+      ...meta,
+      ...cm,
+      kind: "beans.relief",
+      result: "ok",
+      actor_id: user.id,
+      actor_name: user.name,
+      meta: { amount, left, nth: next },
+    });
+    return { beans: row.beans, amount, left };
   }
 
   throw new HttpError(404, "接口不存在", "NOTFOUND");
@@ -415,13 +476,24 @@ function matchRoomId() {
   return `m${randomToken(8)}-${randomToken(3)}`;
 }
 
-async function matchJoin(env, body) {
+async function matchJoin(env, body, meta = {}) {
   const user = await authUser(env, body);
   const now = Date.now();
+  const cm = clientMeta(body);
   await cleanMatchQueue(env, now);
   const game = CARD_GAMES.includes(body.game) ? body.game : "ddz";
   const rc = roomConfig(body.room);
   if (user.beans < rc.minBeans) {
+    await recordEvent(env, {
+      ...meta,
+      ...cm,
+      kind: "match.join",
+      result: "fail",
+      reason: "POOR",
+      actor_id: user.id,
+      actor_name: user.name,
+      meta: { game, roomType: rc.id, minBeans: rc.minBeans },
+    });
     throw new HttpError(400, `${rc.name}需要 ${rc.minBeans} 欢乐豆入场`, "POOR");
   }
   const old = await env.DB.prepare("SELECT * FROM match_queue WHERE user_id = ?").bind(user.id).first();
@@ -442,6 +514,15 @@ async function matchJoin(env, body) {
         "INSERT INTO match_queue (user_id, name, room_type, game, joined_at, status, room_id, with_bots) VALUES (?, ?, ?, ?, ?, 'matched', ?, 0)",
       ).bind(user.id, user.nick || user.name, rc.id, game, now, roomId),
     ]);
+    await recordEvent(env, {
+      ...meta,
+      ...cm,
+      kind: "match.join",
+      result: "ok",
+      actor_id: user.id,
+      actor_name: user.name,
+      meta: { game, roomType: rc.id, status: "matched", roomId, withBots: false, peer: peer.user_id },
+    });
     return { status: "matched", roomId, withBots: false, waiting: 0 };
   }
   await env.DB.prepare(
@@ -452,7 +533,17 @@ async function matchJoin(env, body) {
   const cnt = await env.DB.prepare("SELECT COUNT(*) AS c FROM match_queue WHERE status = 'waiting' AND room_type = ? AND game = ?")
     .bind(rc.id, game)
     .first();
-  return { status: "waiting", waiting: cnt ? cnt.c : 1 };
+  const waiting = cnt ? cnt.c : 1;
+  await recordEvent(env, {
+    ...meta,
+    ...cm,
+    kind: "match.join",
+    result: "ok",
+    actor_id: user.id,
+    actor_name: user.name,
+    meta: { game, roomType: rc.id, status: "waiting", waiting },
+  });
+  return { status: "waiting", waiting };
 }
 
 async function matchPoll(env, body) {
@@ -480,9 +571,19 @@ async function matchPoll(env, body) {
   return { status: "waiting", waiting: cnt ? cnt.c : 1 };
 }
 
-async function matchCancel(env, body) {
+async function matchCancel(env, body, meta = {}) {
   const user = await authUser(env, body, { required: false });
-  if (user) await env.DB.prepare("DELETE FROM match_queue WHERE user_id = ?").bind(user.id).run();
+  if (user) {
+    await env.DB.prepare("DELETE FROM match_queue WHERE user_id = ?").bind(user.id).run();
+    await recordEvent(env, {
+      ...meta,
+      ...clientMeta(body),
+      kind: "match.cancel",
+      result: "ok",
+      actor_id: user.id,
+      actor_name: user.name,
+    });
+  }
   return { ok: true };
 }
 
@@ -529,21 +630,47 @@ async function listFriendsData(env, user) {
   };
 }
 
-async function handleFriends(env, path, body) {
+async function handleFriends(env, path, body, meta = {}) {
   const user = await authUser(env, body);
   const now = Date.now();
+  const cm = clientMeta(body);
 
   if (path === "/friends/sync") return listFriendsData(env, user);
 
   if (path === "/friends/request") {
     const name = String(body.name || "").trim();
     const target = await env.DB.prepare("SELECT id, name, nick FROM users WHERE name = ? COLLATE NOCASE").bind(name).first();
-    if (!target) throw new HttpError(404, "没有找到这个用户名", "NO_USER");
+    if (!target) {
+      await recordEvent(env, {
+        ...meta,
+        ...cm,
+        kind: "friend.request",
+        result: "fail",
+        reason: "NO_USER",
+        actor_id: user.id,
+        actor_name: user.name,
+        meta: { target: name.slice(0, 32) },
+      });
+      throw new HttpError(404, "没有找到这个用户名", "NO_USER");
+    }
     if (target.id === user.id) throw new HttpError(400, "不能添加自己为好友", "SELF");
     const already = await env.DB.prepare("SELECT 1 AS x FROM friends WHERE user_id = ? AND friend_id = ?")
       .bind(user.id, target.id)
       .first();
-    if (already) return { friends: true, name: target.nick || target.name };
+    if (already) {
+      await recordEvent(env, {
+        ...meta,
+        ...cm,
+        kind: "friend.request",
+        result: "ok",
+        actor_id: user.id,
+        actor_name: user.name,
+        target_id: target.id,
+        target_name: target.name,
+        meta: { status: "already_friends" },
+      });
+      return { friends: true, name: target.nick || target.name };
+    }
     // If the other side already asked us, accept it directly.
     const reverse = await env.DB.prepare(
       "SELECT id FROM friend_requests WHERE from_id = ? AND to_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 1",
@@ -556,6 +683,17 @@ async function handleFriends(env, path, body) {
         env.DB.prepare("INSERT OR IGNORE INTO friends (user_id, friend_id, created_at) VALUES (?, ?, ?)").bind(user.id, target.id, now),
         env.DB.prepare("INSERT OR IGNORE INTO friends (user_id, friend_id, created_at) VALUES (?, ?, ?)").bind(target.id, user.id, now),
       ]);
+      await recordEvent(env, {
+        ...meta,
+        ...cm,
+        kind: "friend.accept",
+        result: "ok",
+        actor_id: user.id,
+        actor_name: user.name,
+        target_id: target.id,
+        target_name: target.name,
+        meta: { auto: true },
+      });
       return { friends: true, name: target.nick || target.name };
     }
     const existing = await env.DB.prepare(
@@ -568,6 +706,17 @@ async function handleFriends(env, path, body) {
         .bind(user.id, target.id, now)
         .run();
     }
+    await recordEvent(env, {
+      ...meta,
+      ...cm,
+      kind: "friend.request",
+      result: "ok",
+      actor_id: user.id,
+      actor_name: user.name,
+      target_id: target.id,
+      target_name: target.name,
+      meta: { status: existing ? "pending_exists" : "pending" },
+    });
     return { pending: true, name: target.nick || target.name };
   }
 
@@ -584,9 +733,29 @@ async function handleFriends(env, path, body) {
         env.DB.prepare("INSERT OR IGNORE INTO friends (user_id, friend_id, created_at) VALUES (?, ?, ?)").bind(user.id, req.from_id, now),
         env.DB.prepare("INSERT OR IGNORE INTO friends (user_id, friend_id, created_at) VALUES (?, ?, ?)").bind(req.from_id, user.id, now),
       ]);
+      await recordEvent(env, {
+        ...meta,
+        ...cm,
+        kind: "friend.accept",
+        result: "ok",
+        actor_id: user.id,
+        actor_name: user.name,
+        target_id: req.from_id,
+        target_name: (other && other.name) || "",
+      });
       return { name: (other && (other.nick || other.name)) || "好友" };
     }
     await env.DB.prepare("UPDATE friend_requests SET status = 'declined' WHERE id = ?").bind(req.id).run();
+    await recordEvent(env, {
+      ...meta,
+      ...cm,
+      kind: "friend.decline",
+      result: "ok",
+      actor_id: user.id,
+      actor_name: user.name,
+      target_id: req.from_id,
+      target_name: (other && other.name) || "",
+    });
     return { ok: true };
   }
 
@@ -596,6 +765,15 @@ async function handleFriends(env, path, body) {
       env.DB.prepare("DELETE FROM friends WHERE user_id = ? AND friend_id = ?").bind(user.id, k),
       env.DB.prepare("DELETE FROM friends WHERE user_id = ? AND friend_id = ?").bind(k, user.id),
     ]);
+    await recordEvent(env, {
+      ...meta,
+      ...cm,
+      kind: "friend.remove",
+      result: "ok",
+      actor_id: user.id,
+      actor_name: user.name,
+      target_id: Number.isInteger(k) && k > 0 ? k : undefined,
+    });
     return { ok: true };
   }
 
@@ -623,6 +801,16 @@ async function handleFriends(env, path, body) {
     await env.DB.prepare("INSERT INTO messages (from_id, to_id, text, ts, read) VALUES (?, ?, ?, ?, 0)")
       .bind(user.id, to, text, now)
       .run();
+    await recordEvent(env, {
+      ...meta,
+      ...cm,
+      kind: "friend.msg",
+      result: "ok",
+      actor_id: user.id,
+      actor_name: user.name,
+      target_id: to,
+      meta: { chars: text.length },
+    });
     return { ok: true };
   }
 
@@ -647,12 +835,31 @@ async function handleFriends(env, path, body) {
         .run();
       sent.push({ ok: true, name: target.nick || target.name });
     }
+    await recordEvent(env, {
+      ...meta,
+      ...cm,
+      kind: "friend.invite",
+      result: sent.some((x) => x.ok) ? "ok" : "fail",
+      reason: sent.some((x) => x.ok) ? undefined : "NONE_SENT",
+      actor_id: user.id,
+      actor_name: user.name,
+      meta: { roomId, targets: ids.length, sent_ok: sent.filter((x) => x.ok).length },
+    });
     return { sent };
   }
 
   if (path === "/friends/invite/dismiss") {
     const id = Number(body.id);
     await env.DB.prepare("UPDATE invites SET dismissed = 1 WHERE id = ? AND to_id = ?").bind(id, user.id).run();
+    await recordEvent(env, {
+      ...meta,
+      ...cm,
+      kind: "friend.invite_dismiss",
+      result: "ok",
+      actor_id: user.id,
+      actor_name: user.name,
+      meta: { invite_id: Number.isInteger(id) ? id : 0 },
+    });
     return { ok: true };
   }
 
@@ -674,16 +881,18 @@ export async function handleApi(request, env, ctx) {
   if (request.method !== "POST") return json({ error: "方法不允许", code: "METHOD" }, 405);
   const body = await readJson(request);
   const now = Date.now();
+  const meta = requestMeta(request);
 
+  if (path.startsWith("/admin/")) return handleAdmin(request, env, path, body);
   if (path === "/presence/ping" || path === "/custom/rooms") return json(await handlePresence(env, path, body));
-  if (path.startsWith("/auth/")) return json(await handleAuth(env, path, body));
-  if (path.startsWith("/beans/")) return json(await handleBeans(env, path, body));
+  if (path.startsWith("/auth/")) return json(await handleAuth(env, path, body, meta));
+  if (path.startsWith("/beans/")) return json(await handleBeans(env, path, body, meta));
   if (path === "/leaderboard") return json(await handleLeaderboard(env, body));
   if (path === "/history" || path === "/replay/get") return json(await handleHistory(env, path, body));
-  if (path === "/match/join") return json(await matchJoin(env, body));
+  if (path === "/match/join") return json(await matchJoin(env, body, meta));
   if (path === "/match/poll") return json(await matchPoll(env, body));
-  if (path === "/match/cancel") return json(await matchCancel(env, body));
-  if (path.startsWith("/friends/")) return json(await handleFriends(env, path, body));
+  if (path === "/match/cancel") return json(await matchCancel(env, body, meta));
+  if (path.startsWith("/friends/")) return json(await handleFriends(env, path, body, meta));
 
   throw new HttpError(404, "接口不存在", "NOTFOUND");
 }

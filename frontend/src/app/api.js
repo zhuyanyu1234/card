@@ -3,6 +3,7 @@
  */
 import { roomState } from "./table-core.js";
 import { refreshAccountBeans, renderAuthState } from "./auth.js";
+import { getDeviceId, computeFingerprint, fpCache } from "./identity.js";
 
 export function makeTimeoutSignal(e) {
   if (typeof AbortSignal < "u" && typeof AbortSignal.timeout == "function")
@@ -18,12 +19,19 @@ export function isAbortError(e) {
 
 export async function apiRequest(e, t) {
   let u = makeTimeoutSignal(12e3),
-    n;
+    n,
+    payload = t && typeof t === "object" ? t : {};
+  // 每条业务请求统一附带设备号与浏览器指纹，供服务端事件记录使用（仅辅助识别）。
+  try {
+    let dev = getDeviceId(),
+      fp = fpCache || (await computeFingerprint().catch(() => ""));
+    payload = { ...payload, ...(dev ? { dev } : {}), ...(fp ? { fp } : {}) };
+  } catch {}
   try {
     n = await fetch("/api" + e, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(t || {}),
+      body: JSON.stringify(payload),
       signal: u.signal,
     });
   } catch (i) {
