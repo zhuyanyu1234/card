@@ -28,11 +28,11 @@ export async function loadLobbyRooms() {
         id: "novice",
         name: "\u521D\u7EA7\u573A",
         icon: "\u{1F331}",
-        base: 1,
+        base: 100,
         cap: 1e4,
         minBeans: 0,
         wild: false,
-        desc: "\u5E95\u5206 1 \xB7 \u5C01\u9876 1 \u4E07",
+        desc: "\u5E95\u5206 100 \xB7 \u5C01\u9876 1 \u4E07",
       },
     ];
   } finally {

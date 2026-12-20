@@ -1,9 +1,9 @@
 /** Room tiers replicated from card.ffobb.top /api/rooms. */
 export const ROOMS = [
-  { id: "novice", name: "初级场", icon: "🌱", base: 1, cap: 10000, minBeans: 0, wild: false, desc: "底分 1 · 封顶 1 万" },
-  { id: "mid", name: "中级场", icon: "🌿", base: 10, cap: 480000, minBeans: 5000, wild: false, desc: "底分 10 · 封顶 48 万" },
-  { id: "high", name: "高级场", icon: "🌳", base: 100, cap: 1000000, minBeans: 50000, wild: false, desc: "底分 100 · 封顶 100 万" },
-  { id: "wild", name: "癞子场", icon: "🃏", base: 10, cap: 10000, minBeans: 5000, wild: true, desc: "底分 10 · 癞子系数 0.25 · 封顶 1 万" },
+  { id: "novice", name: "初级场", icon: "🌱", base: 100, cap: 10000, minBeans: 0, wild: false, desc: "底分 100 · 封顶 1 万" },
+  { id: "mid", name: "中级场", icon: "🌿", base: 1000, cap: 480000, minBeans: 10000, wild: false, desc: "底分 1000 · 封顶 48 万" },
+  { id: "high", name: "高级场", icon: "🌳", base: 10000, cap: 1000000, minBeans: 100000, wild: false, desc: "底分 1 万 · 封顶 100 万" },
+  { id: "wild", name: "癞子场", icon: "🃏", base: 1000, cap: 10000, minBeans: 10000, wild: true, desc: "底分 1000 · 癞子系数 0.25 · 封顶 1 万" },
 ];
 
 export function roomConfig(id) {
