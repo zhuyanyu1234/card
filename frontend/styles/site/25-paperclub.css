@@ -3003,3 +3003,86 @@ footer {
   vertical-align: -0.14em;
   flex: none;
 }
+
+/* ---------- 17. 休闲房间：人机难度选择 / 添加人机（原先被通用 button 规则盖掉选中态） ---------- */
+.co-suits {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 4px 6px 4px 10px;
+  border-radius: 14px;
+  background: var(--pc-cream);
+  border: 1px dashed #E2BC6C;
+}
+.co-suits__label {
+  color: #7A5A18 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+  margin-right: 2px;
+}
+.co-suit {
+  background: var(--pc-card) !important;
+  border: 1px solid var(--pc-line) !important;
+  color: var(--pc-ink2) !important;
+  border-radius: 999px !important;
+  padding: 4px 11px !important;
+  min-height: 32px !important;
+  min-width: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+}
+.co-suit.on {
+  background: var(--pc-ink) !important;
+  border-color: var(--pc-ink) !important;
+  color: #FFF6E6 !important;
+  font-weight: 900 !important;
+  box-shadow: 0 8px 16px -12px rgba(40, 35, 27, .85) !important;
+}
+.co-suit.on::before {
+  content: "✓";
+  margin-right: 3px;
+  font-weight: 900;
+}
+@media (hover: hover) {
+  .co-suit:hover:not(.on):not(:disabled) {
+    background: #FFF4E4 !important;
+    border-color: var(--pc-line2) !important;
+    color: var(--pc-ink) !important;
+  }
+}
+.co-suit:disabled {
+  opacity: .55;
+}
+#screen-online #co-addbot,
+.co-actions #co-addbot {
+  background: #FFF6F1 !important;
+  border: 1.5px dashed #F0A58C !important;
+  color: var(--pc-coral-d) !important;
+  font-weight: 800 !important;
+}
+@media (hover: hover) {
+  #screen-online #co-addbot:hover:not(:disabled),
+  .co-actions #co-addbot:hover:not(:disabled) {
+    background: #FFEDE4 !important;
+    border-color: var(--pc-coral) !important;
+  }
+}
+.co-actions__hint {
+  font-size: 12px !important;
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .co-suits {
+    padding: 4px 5px 4px 8px;
+    gap: 4px;
+  }
+  .co-suit {
+    padding: 4px 9px !important;
+    min-height: 30px !important;
+    font-size: 12px !important;
+  }
+}
