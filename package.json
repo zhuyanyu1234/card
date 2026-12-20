@@ -15,6 +15,7 @@
     "test": "node --test test/*.test.js",
     "cleanup:test-accounts": "node scripts/cleanup-test-accounts.mjs --local",
     "cleanup:test-accounts:remote": "node scripts/cleanup-test-accounts.mjs --remote",
+    "secret:admin": "node scripts/sync-admin-secret.mjs",
     "smoke:admin": "node scripts/smoke-admin.mjs"
   },
   "devDependencies": {
