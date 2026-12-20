@@ -3,7 +3,8 @@
  */
 import { formatBeans, toast, roomState } from "./table-core.js";
 import { storage, dom } from "./dom-cache.js";
-import { generateRoomCode } from "./identity.js";
+import { generateRoomCode, getDeviceId } from "./identity.js";
+import { beijingDayKey, renderDailyHand } from "./daily-hand.js";
 import { switchAuthTab, displayName } from "./auth.js";
 import { loadLobbyRooms, cancelMatchmaking } from "./matching.js";
 import { restoreSession } from "./api.js";
@@ -191,6 +192,10 @@ document.addEventListener("keydown", (e) => {
       },
     );
 });
+
+// 首屏「今日手牌」：按 设备号 + 北京日期 确定性生成，同设备当天固定、跨设备/跨天各不相同
+let dailyFan = document.querySelector("#screen-lobby .fan");
+if (dailyFan) renderDailyHand(dailyFan, getDeviceId() + ":" + beijingDayKey());
 
 export var loginBtnEl = document.getElementById("loginBtn");
 

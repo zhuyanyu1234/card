@@ -644,6 +644,7 @@ textarea::placeholder,
   stroke: var(--pc-peach);
 }
 #screen-lobby .pcard.c1 { transform: rotate(-22deg) translateY(10px); }
+#screen-lobby .pcard.c5 { transform: rotate(22deg) translateY(10px); }
 #screen-lobby .pcard.c2 { transform: rotate(-11deg) translateY(2px); }
 #screen-lobby .pcard.c3 { transform: rotate(0deg) translateY(-4px); }
 #screen-lobby .pcard.c4 { transform: rotate(11deg) translateY(2px); }
@@ -653,6 +654,7 @@ textarea::placeholder,
   #screen-lobby .fan-wrap:hover .pcard.c2 { transform: rotate(-14deg) translateY(-4px); }
   #screen-lobby .fan-wrap:hover .pcard.c3 { transform: rotate(0deg) translateY(-8px); }
   #screen-lobby .fan-wrap:hover .pcard.c4 { transform: rotate(14deg) translateY(-4px); }
+  #screen-lobby .fan-wrap:hover .pcard.c5 { transform: rotate(27deg) translateY(8px); }
   #screen-lobby .fan-wrap:hover .pcard.joker { transform: rotate(27deg) translateY(8px); }
 }
 #screen-lobby .fan-chip {
