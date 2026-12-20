@@ -84,7 +84,7 @@ npm run deploy              # predeploy 自动构建前端（含 /admin 后台�
 - **好友与消息**：加好友、接受/拒绝、删除、私聊轮询、未读数、房间邀请。
 - **历史与回放**：战绩列表、回放数据存取。
 - **在线人数**：`/api/presence/ping`（60 秒活跃窗口）。
-- **反馈与公告**：大厅顶栏「公告」按钮（带未读徽标）打开公告浮窗，仅展示已发布且未过期的公告（置顶优先）；大厅页脚「意见反馈」打开反馈表单，登录玩家或游客均可提交（分类、内容 2~1000 字、可选联系方式），登录账号自动关联并记录 `feedback.submit` 事件。公告与反馈接口见 `src/community.js`，规则校验见 `src/community-rules.js`，表结构见 `migrations/0003_feedback_and_announcements.sql`，决策见 `docs/adr/0004-feedback-and-announcements.md`。
+- **反馈与公告**：大厅顶栏「公告」按钮（带未读徽标）打开公告浮窗，仅展示已发布且未过期的公告（置顶优先）；访问首页且存在未读新公告时会自动弹出公告浮窗，已读 id 存 localStorage，读过后不再重复弹出。大厅页脚「意见反馈」打开反馈表单，登录玩家或游客均可提交（分类、内容 2~1000 字、可选联系方式），登录账号自动关联并记录 `feedback.submit` 事件。公告与反馈接口见 `src/community.js`，规则校验见 `src/community-rules.js`，表结构见 `migrations/0003_feedback_and_announcements.sql`，决策见 `docs/adr/0004-feedback-and-announcements.md`。
 - **管理后台（`/admin`，独立静态页，不打包进主站 `app.js`、不进导航）**：
   - 鉴权：单一环境变量 `ADMIN_KEY`（256 bit 随机）换 12 小时管理会话（HMAC-SHA256，前端只存 `sessionStorage` 并用 `Authorization: Bearer`）；不做登录限流（沿用站点约定），所有登录成败记事件；不建管理员账号表。见 `docs/adr/0002-admin-auth-env-key.md`。
   - 概览：近 24h 注册 / 登录成功 / 登录失败 / 管理员处置次数、当前在线、封禁中账号、总玩家、事件累计、待处理反馈、已发布公告；登录失败 Top IP 与 Top 账号；最近管理员操作与最近 12 条事件。

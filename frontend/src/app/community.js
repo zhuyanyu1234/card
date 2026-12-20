@@ -49,11 +49,15 @@ function saveReadIds(ids) {
   } catch {}
 }
 
+function unseenAnnouncements() {
+  const read = new Set(readIds());
+  return announcements.filter(function (a) { return !read.has(a.id); });
+}
+
 function refreshBadge() {
   const badge = byId("annBadge");
   if (!badge) return;
-  const read = new Set(readIds());
-  const unseen = announcements.filter(function (a) { return !read.has(a.id); }).length;
+  const unseen = unseenAnnouncements().length;
   badge.hidden = unseen <= 0;
   badge.textContent = unseen > 99 ? "99+" : String(unseen);
 }
@@ -65,11 +69,31 @@ async function fetchAnnouncements() {
   return announcements;
 }
 
+function isHomePage() {
+  const path = location.pathname || "/";
+  if (path !== "/" && path !== "/index.html") return false;
+  const params = new URLSearchParams(location.search || "");
+  if (params.get("online") || params.get("room")) return false;
+  return true;
+}
+
+let autoOpenChecked = false;
+function maybeAutoOpenAnnouncements() {
+  if (autoOpenChecked) return;
+  autoOpenChecked = true;
+  if (!isHomePage() || !unseenAnnouncements().length) return;
+  setTimeout(function () {
+    if (!unseenAnnouncements().length) return;
+    openAnnouncementsModal();
+  }, 350);
+}
+
 async function loadAnnouncementsForBadge() {
   try {
     await fetchAnnouncements();
   } catch {}
   refreshBadge();
+  maybeAutoOpenAnnouncements();
 }
 
 function renderAnnouncements(list) {

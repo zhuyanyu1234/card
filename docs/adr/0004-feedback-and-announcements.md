@@ -12,7 +12,7 @@
    - `announcements`：标题、正文、置顶标记、发布状态（`draft` / `published`）、发布时间与可选过期时间。
 2. **玩家端接口**（`src/community.js`，经 `src/api.js` 路由）：
    - `POST /api/feedback/submit`：登录玩家与游客均可提交；携带有效 token 时关联账号，被封禁账号由 `authUser` 拦截。分类、正文长度（2~1000 字）与联系方式（≤64 字）在 `src/community-rules.js` 校验。
-   - `POST /api/announcements/list`：返回已发布、已设发布时间且未过期的公告，置顶优先、按发布时间倒序；官方不记录阅读行为，玩家端用本地已读 id 显示未读徽标。
+   - `POST /api/announcements/list`：返回已发布、已设发布时间且未过期的公告，置顶优先、按发布时间倒序；官方不记录阅读行为，玩家端用本地已读 id 显示未读徽标，并在访问首页且存在未读公告时自动弹出公告浮窗（直达房间 / 休闲房链接不打断）。
 3. **管理后台接口**（`src/admin.js`，沿用 `ADMIN_KEY` 管理会话）：
    - `POST /api/admin/feedback`：按状态 / 分类 / 关键词分页筛选反馈。
    - `POST /api/admin/feedback/update`：更新处理状态（`pending` / `processing` / `resolved` / `closed`）与可选管理员备注。
