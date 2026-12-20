@@ -187,6 +187,10 @@ export var PHASE_NAMES = {
   },
   GUEST_BEANS = 3e3;
 
+/** 欢乐豆图标：按 🫘 emoji 造型内联 SVG 绘制（红腰豆），避免系统缺少 Emoji 14 字体时显示方框 */
+export var BEAN_ICON =
+  '<svg class="bean-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="#C94F38" stroke="#8C2C1A" stroke-width="1.2" stroke-linejoin="round" d="M16.1 3.2c3.8-.4 6.8 2.3 6.6 5.9-.2 2.9-2.6 4.4-4 6.5-1.5 2.2-2.7 5-6 5.3-3.5.4-6.4-2.3-6.2-5.7.2-2.6 2.1-3.8 3.2-5.9 1.1-2.1 2.3-5.6 6.4-6.1z"/><path fill="#FFB39B" d="M15.4 5.3c-2.2-.4-4.6.8-5.7 2.9-.4.8.7 1.3 1.3.7 1-1.1 2.4-1.8 3.9-1.8.9 0 1.3-1.6.5-1.8z"/><path fill="none" stroke="#8C2C1A" stroke-opacity=".55" stroke-width="1.3" stroke-linecap="round" d="M7 14.6c.6 2.2 2.2 3.6 4.3 3.8"/></svg>';
+
 export function formatBeans(e) {
   let t = Number(e) || 0;
   return Math.abs(t) >= 1e4

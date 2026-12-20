@@ -8,6 +8,7 @@ import {
   playFx,
   PHASE_NAMES,
   roomState,
+  BEAN_ICON,
 } from "./table-core.js";
 import {
   renderGdBanner,
@@ -96,8 +97,8 @@ export function renderTable() {
       !u && !n && !a && e.myRole === "landlord",
     ));
   let i = roomState.seated.find((f) => f.seat === e.mySeat);
-  ((dom.beansMe.textContent = i
-    ? `\u{1FAD8} ${formatBeans(i.beans)}`
+  ((dom.beansMe.innerHTML = i
+    ? `${BEAN_ICON} ${formatBeans(i.beans)}`
     : "\u2014"),
     dom.trustee &&
       ((dom.trustee.textContent =
@@ -472,7 +473,7 @@ export function showResultOverlay(e) {
     ((s.innerHTML = `
       <span class="name">${g}${escapeHtmlBasic(l.name)}${f}${l.seat === e.mySeat ? "\uFF08\u6211\uFF09" : ""}</span>
       <span class="row-right">
-        <span class="beans-mini">\u{1FAD8} ${formatBeans(h)}</span>
+        <span class="beans-mini">${BEAN_ICON} ${formatBeans(h)}</span>
         <span class="delta ${p >= 0 ? "pos" : "neg"}">${p >= 0 ? "+" : ""}${p}</span>
       </span>`),
       dom.resScores.appendChild(s));

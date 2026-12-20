@@ -2994,3 +2994,12 @@ footer {
     gap: 10px;
   }
 }
+
+/* ---------- 16. 欢乐豆 SVG 图标（🫘 造型内联 SVG，兼容缺 Emoji 14 字体的系统） ---------- */
+.bean-ico {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.14em;
+  flex: none;
+}

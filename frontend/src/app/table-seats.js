@@ -1,7 +1,7 @@
 /**
  * 牌桌座位与阶段 UI：座位布局/头像/明牌揭示、掼蛋级牌横幅与进贡面板、操作栏（叫/抢/加倍/弃牌）、倍数明细。
  */
-import { formatBeans, DOUBLE_NAMES, toast, roomState } from "./table-core.js";
+import { formatBeans, DOUBLE_NAMES, toast, roomState, BEAN_ICON } from "./table-core.js";
 import { tableEl, dom } from "./dom-cache.js";
 import { seatName, escapeHtmlBasic } from "./table-render.js";
 import {
@@ -420,10 +420,10 @@ export function renderSeatStatus(e, t, u, n) {
   let h = n && e.seat === n.mySeat,
     f = n && n.landlord >= 0 && e.seat === n.landlord;
   ((a.textContent = e.name),
-    (i.textContent =
+    (i.innerHTML =
       e.beans == null
-        ? "\u{1FAD8} \u2014"
-        : `\u{1FAD8} ${formatBeans(e.beans)}${e.connected ? "" : " \xB7 \u79BB\u7EBF"}`),
+        ? `${BEAN_ICON} \u2014`
+        : `${BEAN_ICON} ${formatBeans(e.beans)}${e.connected ? "" : " \xB7 \u79BB\u7EBF"}`),
     (o.textContent = n ? String(n.handCounts[e.seat] ?? 0) : "\u2014"),
     t.classList.toggle("offline", !e.connected),
     t.classList.toggle(

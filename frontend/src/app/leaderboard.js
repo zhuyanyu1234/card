@@ -1,7 +1,7 @@
 /**
  * 排行榜弹窗：榜单页签（财富/段位/Elo/周胜率/赛季）、数据拉取与渲染、赛后星级更新。
  */
-import { formatBeans, roomState } from "./table-core.js";
+import { formatBeans, roomState, BEAN_ICON } from "./table-core.js";
 import { dom } from "./dom-cache.js";
 import { apiRequest } from "./api.js";
 import { escapeHtmlBasic, safeColorOrGray } from "./table-render.js";
@@ -139,7 +139,7 @@ export async function openLeaderboard(e) {
             <span class="lb-me__name">${escapeHtmlBasic(p.name)}</span>
             <span class="lb-rank" style="color:${safeColorOrGray(p.rankColor)}">${escapeHtmlBasic(p.rankName)} ${p.stars}\u2605</span>
             <span class="lb-rate">\u80DC\u7387 ${m}</span>
-            <span class="lb-beans">\u{1FAD8} ${formatBeans(p.beans)}</span>`;
+            <span class="lb-beans">${BEAN_ICON} ${formatBeans(p.beans)}</span>`;
         }
         n.hidden = false;
       } else
@@ -187,7 +187,7 @@ export async function openLeaderboard(e) {
           <span class="lb-name">${escapeHtmlBasic(m.name)}${h ? "\uFF08\u6211\uFF09" : ""}</span>
           <span class="lb-rank" style="color:${safeColorOrGray(m.rankColor)}">${escapeHtmlBasic(m.rankName)} ${m.stars}\u2605</span>
           <span class="lb-rate">\u80DC\u7387 ${g}</span>
-          <span class="lb-beans">\u{1FAD8} ${formatBeans(m.beans)}</span>`;
+          <span class="lb-beans">${BEAN_ICON} ${formatBeans(m.beans)}</span>`;
       }
       dom.lbList.appendChild(f);
     }
