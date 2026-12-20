@@ -11,7 +11,6 @@ import {
 import { formatBeans, toast, GUEST_BEANS, roomState } from "./table-core.js";
 import {
   switchAuthTab,
-  claimSignin,
   submitRename,
   displayName,
   submitAuth,
@@ -37,6 +36,7 @@ import {
 } from "./history.js";
 import { openLeaderboard } from "./leaderboard.js";
 import { openFriendsModal } from "./friends.js";
+import { openCheckinModal } from "./checkin.js";
 
 dom.enter.addEventListener("click", () => {
   let e = currentRoomType();
@@ -278,7 +278,9 @@ dom.btnHistory.addEventListener("click", openHistory);
 
 dom.btnClaim.addEventListener("click", claimReliefBeans);
 
-dom.btnSignin.addEventListener("click", claimSignin);
+dom.btnSignin.addEventListener("click", function () {
+  openCheckinModal();
+});
 
 document
   .querySelectorAll("#topRankBtn, #rankCardBtn")

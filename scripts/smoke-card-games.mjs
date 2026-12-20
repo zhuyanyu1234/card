@@ -1,8 +1,9 @@
 import { findHint } from "../src/games/cards.js";
 import { findHintFor, gdLevelRank, gdValue } from "../src/games/combos.js";
 import { rankOf } from "../src/games/cards.js";
+import { assertLocalBase } from "./_local-only.mjs";
 
-const BASE = process.env.BASE || "http://127.0.0.1:8899";
+const BASE = assertLocalBase();
 const WS = BASE.replace(/^http/, "ws");
 
 function testGame(game) {

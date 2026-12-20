@@ -53,6 +53,8 @@ import "./app/matching.js";
 import "./app/history.js";
 import "./app/friends.js";
 import "./app/hall.js";
+import "./app/checkin.js";
+import "./app/legal.js";
 import "./app/events-lobby.js";
 import "./app/events-room.js";
 import "./app/bootstrap.js";

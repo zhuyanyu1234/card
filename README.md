@@ -27,6 +27,17 @@ node scripts/smoke-casual.mjs        # 五子棋 / 围棋 / 象棋 / 国象 / �
 node scripts/smoke-social.mjs        # 好友 / 私聊 / 房间邀请
 ```
 
+冒烟脚本只允许访问本机地址（`http://127.0.0.1:8899` / `localhost` / `[::1]`），`BASE` 指向远程或线上域名会直接拒绝运行，
+避免在远程 D1 留下测试账户。历史测试账户可用清理脚本处理（默认只预览，加 `--apply` 才删除）：
+
+```bash
+node scripts/cleanup-test-accounts.mjs --local            # 预览本地开发库候选测试账户
+node scripts/cleanup-test-accounts.mjs --remote           # 预览远程 D1 候选测试账户（只读）
+node scripts/cleanup-test-accounts.mjs --remote --apply   # 删除远程候选测试账户及其关联数据（不可恢复）
+```
+
+候选规则：`test`、`zsectest_*`、`smoke*`、`ws<数字>`、`fa<6位随机>`、`fb<6位随机>`；其他账户（如正式玩家）不会命中，可用 `--name <精确名>` 追加。
+
 ## 部署到 Cloudflare Workers
 
 ```bash
@@ -59,7 +70,8 @@ npm run deploy              # predeploy 自动构建前端，再发布 Worker �
   新 favicon 三件套），并移除了 Cloudflare 注入脚本、外部字体、ACE 触发入口、任务 / 成就 / 限时活动 / 观战相关
   的 DOM 与逻辑，清理了已废弃的 CAPTCHA 验证码区域与重试、AI 托管按钮与协议分支、农场（`pve`）遗留 UI 分支。
 - **账号**：注册（送 3000 欢乐豆）、登录、登出、会话恢复、改昵称；PBKDF2-SHA256 密码哈希，30 天会话。
-- **欢乐豆经济**：每日签到、破产救济、排行榜（财富 / 段位 / 赛季）、对局结算写库。
+- **欢乐豆经济**：每日签到（点击弹出 1~7 天连签浮窗：第 1 天 1,000、每天 +200、第 7 天起 2,200 封顶，断签重算；`POST /api/beans/signin/status` 查进度）、破产救济、排行榜（财富 / 段位 / 赛季）、对局结算写库。
+- **用户协议**：登录弹窗与大厅页脚均有《用户协议》入口，弹窗说明游玩行为定义、禁止的作弊/外挂/刷豆行为、明确的禁止网络攻击条款（DDoS、扫描、注入、撞库、接口滥用等）及处置措施，以及网站归属、内容权利与责任说明。
 - **匹配与房间**：初级/中级/高级/癞子场；真实双人匹配、等待 5 秒自动补机器人开局；自建房 6~24 位房间码、
   公开/隐藏、机器人补位、断线托管（`trustee`）、再来一局。
 - **好友与消息**：加好友、接受/拒绝、删除、私聊轮询、未读数、房间邀请。
@@ -119,6 +131,8 @@ frontend/                    前端源码（唯一改动入口）
   src/core|games|ui|legacy|app/*.js  58 个语义化 ES 模块
 public/                      静态产物与资源（app.js / style.css / index.html 由构建生成；favicon / local-fonts.css / *-worker.js / vendor/* 为静态资源）
 scripts/build-frontend.mjs   frontend/ → public/ 构建脚本（esbuild）
+scripts/smoke-*.mjs          端到端冒烟脚本（强制仅本机 BASE；公共守卫 scripts/_local-only.mjs）
+scripts/cleanup-test-accounts.mjs  测试账户清理工具（--local/--remote，默认预览，--apply 删除）
 migrations/0001_init.sql     D1 表结构
 src/index.js                 Worker 入口：路由、静态资源、WebSocket 分发
 src/api.js                   账号 / 豆 / 排行榜 / 匹配 / 好友 / 历史等 REST API

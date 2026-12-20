@@ -144,11 +144,13 @@ export function renderAuthState() {
         roomState.beans == null ? "\u2014" : formatBeans(roomState.beans)),
       (dom.btnClaim.style.display = ""));
     let i = todayKey(),
-      l = storage.get("ddz_signin") === i;
-    ((dom.btnSignin.disabled = l),
-      (dom.btnSignin.textContent = l
-        ? "\u5DF2\u7B7E\u5230 \u2713"
-        : "\u6BCF\u65E5\u7B7E\u5230"));
+      l = storage.get("ddz_signin") === i,
+      d = document.getElementById("checkinDesc");
+    ((dom.btnSignin.disabled = !1),
+      d &&
+        (d.textContent = l
+          ? "\u4ECA\u65E5\u5DF2\u7B7E\u5230 \u2713 \u00B7 \u67E5\u770B\u8FDE\u7B7E\u8FDB\u5EA6"
+          : "\u8FDE\u7B7E 1~7 \u5929\uFF0C\u5956\u52B1\u9010\u65E5\u52A0\u7801"));
   } else {
     (dom.walletBeans && (dom.walletBeans.textContent = "\u2014"),
       dom.authName && (dom.authName.textContent = "\u6E38\u5BA2"));
@@ -310,10 +312,17 @@ export async function claimSignin() {
       ),
       renderAuthState());
   } catch (e) {
-    /已经签到/.test(e.message)
-      ? (storage.set("ddz_signin", todayKey()),
-        (dom.btnSignin.textContent = "\u5DF2\u7B7E\u5230 \u2713"),
-        toast(e.message, "info"))
-      : ((dom.btnSignin.disabled = false), toast(e.message));
+    if (/已经签到/.test(e.message)) {
+      storage.set("ddz_signin", todayKey());
+      dom.btnSignin.disabled = false;
+      let l = document.getElementById("checkinDesc");
+      l &&
+        (l.textContent =
+          "\u4ECA\u65E5\u5DF2\u7B7E\u5230 \u2713 \u00B7 \u67E5\u770B\u8FDE\u7B7E\u8FDB\u5EA6");
+      toast(e.message, "info");
+    } else {
+      dom.btnSignin.disabled = false;
+      toast(e.message);
+    }
   }
 }

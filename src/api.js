@@ -214,6 +214,27 @@ async function handleBeans(env, path, body) {
     return { beans: user.beans, stars: user.stars, rank, debt: 0 };
   }
 
+  if (path === "/beans/signin/status") {
+    const last = await env.DB.prepare("SELECT day, amount, streak FROM signins WHERE user_id = ? ORDER BY day DESC LIMIT 1")
+      .bind(user.id)
+      .first();
+    const y = beijingDay(Date.now() - 86400000);
+    const signed = !!last && last.day === today;
+    const activeRun = last && (signed || last.day === y) ? last.streak || 1 : 0;
+    const nextStreak = signed ? activeRun : activeRun > 0 ? Math.min(30, activeRun + 1) : 1;
+    const reward = (s) => 1000 + Math.min(6, Math.max(0, s - 1)) * 200;
+    const rewards = [1000, 1200, 1400, 1600, 1800, 2000, 2200];
+    return {
+      signed,
+      currentStreak: activeRun,
+      nextStreak,
+      todayAmount: signed ? last.amount || reward(activeRun) : reward(nextStreak),
+      cycleDay: ((nextStreak - 1) % 7) + 1,
+      rewards,
+      today,
+    };
+  }
+
   if (path === "/beans/signin") {
     const existing = await env.DB.prepare("SELECT * FROM signins WHERE user_id = ? AND day = ?")
       .bind(user.id, today)

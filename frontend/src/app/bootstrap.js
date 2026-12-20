@@ -171,7 +171,14 @@ document.addEventListener("click", (e) => {
 
 document.addEventListener("keydown", (e) => {
   e.key === "Escape" &&
-    ["loginOverlay", "matchOverlay", "rankOverlay", "renameOverlay"].forEach(
+    [
+      "loginOverlay",
+      "matchOverlay",
+      "rankOverlay",
+      "renameOverlay",
+      "checkinOverlay",
+      "termsOverlay",
+    ].forEach(
       (t) => {
         let u = document.getElementById(t);
         if (u && u.style.display !== "none" && !u.hidden) {

@@ -1,0 +1,23 @@
+<!-- ===== 每日签到浮窗：1~7 天连签机制说明与领取 ===== -->
+<div class="overlay checkin-overlay" id="checkinOverlay" role="dialog" aria-modal="true" aria-labelledby="checkinTitle" hidden>
+  <div class="modal checkin-modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="checkinTitle">每日签到</h3>
+        <p id="checkinSub">连续签到 1~7 天，每天多领 200 欢乐豆</p>
+      </div>
+      <button class="modal-x" type="button" data-close="checkinOverlay" aria-label="关闭">✕</button>
+    </div>
+    <div class="checkin-streak" id="checkinStreak">今天签到从第 1 天开始，连签越久领得越多</div>
+    <div class="checkin-days" id="checkinDays" aria-live="polite"></div>
+    <ul class="checkin-rules">
+      <li><b>奖励阶梯：</b>第 1 天 1,000 欢乐豆，之后每天比前一天多 200；<b>第 7 天起每日 2,200</b> 封顶。</li>
+      <li><b>连签计算：</b>按北京时间自然日计算，连续每天签到天数 +1；<b>中断一天</b>后从第 1 天重新开始。</li>
+      <li><b>领取规则：</b>每日仅可领取一次，进度跟随账号保存，换设备登录不会丢失。</li>
+    </ul>
+    <div class="checkin-foot">
+      <button class="btn btn--coral" id="checkinClaimBtn" type="button">领取今日奖励</button>
+      <p class="checkin-note" id="checkinNote">第 7 天起每日 2,200 欢乐豆封顶 · 断签后从第 1 天重新计算</p>
+    </div>
+  </div>
+</div>
