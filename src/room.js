@@ -200,7 +200,8 @@ export class RoomDO extends DurableObject {
     this.seats = [];
     this.engine = null;
     await this.persist();
-    if (roomId) {
+    // 若清房期间同一房间号已有新玩家建房，则保留新房间写入的 rooms_meta。
+    if (roomId && !(this.room && this.room.roomId === roomId)) {
       try {
         await ensureDb(this.env);
         await this.env.DB.prepare("DELETE FROM rooms_meta WHERE room_id = ?").bind(roomId).run();

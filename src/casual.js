@@ -720,6 +720,7 @@ export class CasualDO extends DurableObject {
     if (!this.room || this.room.phase !== "over") return;
     this.clearOverTimer();
     this.clearTimers();
+    this.cancelEmptyCleanup();
     this.room.phase = "lobby";
     this.room.roundIndex = 0;
     this.room.solved = [];
