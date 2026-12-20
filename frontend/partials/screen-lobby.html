@@ -1,9 +1,9 @@
-    <!-- ==================== 大厅（绿毡金主题 · 单页滚动） ==================== -->
+    <!-- ==================== 大厅（纸间俱乐部 · PAPER CLUB · 单页滚动） ==================== -->
     <section class="screen active" id="screen-lobby">
       <!-- Top bar -->
       <header class="topbar">
         <div class="topbar-inner">
-          <span class="brand"><span class="brand-mark">斗<span>·</span></span><span><span class="brand-name">欢乐牌局</span><span class="brand-sub" style="display:block">HAPPY CARDS · 联机对战</span></span></span>
+          <span class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="4" y="9" width="21" height="28" rx="5" fill="#FFD3BF" stroke="#28231B" stroke-width="1.8" transform="rotate(-9 14.5 23)"/><rect x="14" y="6" width="21" height="28" rx="5" fill="#FFFDF7" stroke="#28231B" stroke-width="1.8" transform="rotate(6 24.5 20)"/><path d="M25 15.5c1.5 1.6 3.3 2.8 3.3 4.6 0 1-.8 1.8-1.8 1.8-.5 0-1-.2-1.4-.6.1.9.4 1.6 1 2.3h-2.2c.6-.7.9-1.4 1-2.3-.4.4-.9.6-1.4.6-1 0-1.8-.8-1.8-1.8 0-1.8 1.8-3 3.3-4.6z" fill="#FF7A59"/><circle cx="9" cy="11" r="3.2" fill="#FFE6A6" stroke="#28231B" stroke-width="1.6"/></svg></span><span><span class="brand-name">纸间俱乐部</span><span class="brand-sub" style="display:block">PAPER CLUB · 联机对战</span></span></span>
           <div class="top-actions">
             <span class="top-live" title="当前在线人数（每 30 秒刷新）"><span class="dot"></span>在线 <b id="topOnline">…</b></span>
             <button class="btn btn-ghost btn-sm" type="button" id="btn-history">牌局</button>
@@ -21,15 +21,15 @@
       <div class="hero" id="lobby">
         <div class="hero-inner">
           <div>
-            <span class="hero-eyebrow"><span class="dot"></span>大厅正热闹 · 现在就能开局</span>
+            <span class="hero-eyebrow"><span class="dot"></span>今日宜开局 · 大厅正热闹</span>
             <div class="hero-feats"><span>叫地主</span><span>抢地主</span><span>加倍</span><span>欢乐豆结算</span></div>
-            <h1 class="hero-title">坐下来，<br>打一局<em>斗地主。</em></h1>
-            <p class="hero-lead">经典三人场，秒速匹配真人对手。不用先注册填表——先逛大厅、看场次，点开局时再登录，新账号还送欢乐豆。</p>
+            <h1 class="hero-title">把一局好牌，<br>夹进<em>今天。</em></h1>
+            <p class="hero-lead">扑克、棋类、小游戏，装订在同一本册子里。真人同桌、随开随打，不用先注册填表——先逛大厅、看场次，点开局时再登录，新账号还送欢乐豆。</p>
             <div class="hero-cta">
               <button class="btn btn-gold btn-match" id="quickMatchBtn" type="button">
                 <span><span class="main" id="matchBtnMain">初级场 · 立即匹配</span><span class="sub" id="matchBtnSub">平均 3 秒找到对手</span></span>
               </button>
-              <button class="btn btn-ghost" id="modeCustomBtn" type="button" style="padding:14px 22px;border-radius:14px;font-size:15px">开房间邀好友</button>
+              <button class="btn btn-ghost" id="modeCustomBtn" type="button">开房间邀好友</button>
             </div>
             <p class="hero-note">新用户注册即送 <b>3,000 欢乐豆</b> · 每日签到 1000 起 · <b>所有玩法都能赚豆</b>（人机每天上限 10 万）· 输光了有救济金</p>
           </div>
@@ -41,11 +41,11 @@
           <div class="fan-wrap" aria-hidden="true">
             <div class="fan-table"></div>
             <div class="fan">
-              <div class="pcard c1"><div class="rank">10</div><div class="suit">♠</div><div class="big">♠</div></div>
-              <div class="pcard c2 red"><div class="rank">Q</div><div class="suit">♥</div><div class="big">♥</div></div>
-              <div class="pcard c3"><div class="rank">K</div><div class="suit">♣</div><div class="big">♣</div></div>
-              <div class="pcard c4 red"><div class="rank">A</div><div class="suit">♦</div><div class="big">♦</div></div>
-              <div class="pcard joker"><div class="rank" style="font-size:15px">JOKER</div><div class="big">大王</div></div>
+              <div class="pcard c1"><span class="card__corner">10<i>♠</i></span><span class="card__center">♠</span><span class="card__corner card__corner--br">10<i>♠</i></span></div>
+              <div class="pcard c2 red"><span class="card__corner">Q<i>♥</i></span><span class="card__center">♥</span><span class="card__corner card__corner--br">Q<i>♥</i></span></div>
+              <div class="pcard c3"><span class="card__corner">K<i>♣</i></span><span class="card__center">♣</span><span class="card__corner card__corner--br">K<i>♣</i></span></div>
+              <div class="pcard c4 red"><span class="card__corner">A<i>♦</i></span><span class="card__center">♦</span><span class="card__corner card__corner--br">A<i>♦</i></span></div>
+              <div class="pcard joker"><span class="card__corner">大</span><span class="card__center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 8.5l3.6 3L12 5l5.4 6.5 3.6-3-1.6 9H4.6z"/><path d="M6 20.5h12"/></svg></span><span class="card__corner card__corner--br">大</span></div>
             </div>
             <div class="fan-chip tl"><span class="mini-av" style="background:#eecf8a">王</span><span><b>王炸预备役</b><br><span class="chip-sub" id="fanActLine">刚刚打出一个炸弹</span></span></div>
             <div class="fan-chip br"><span class="timer-ring" id="fanRing">12</span><span><b id="fanTurnName">地主回合</b><br>思考中 · 剩余 <span id="fanSecs">12</span> 秒</span></div>

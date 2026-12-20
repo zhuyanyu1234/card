@@ -1,8 +1,9 @@
 # 棋牌与休闲游戏站（Cloudflare Workers）
 
-一个可在 Cloudflare Workers 上运行的全栈复刻项目：前端沿用原站 `card.ffobb.top` 的页面与样式（`public/`，当前站点域名为
-`card.zhuyanyu.dpdns.org`），后端完全重写为 Worker + Durable Objects + D1。按要求不实现 ACE 反作弊、请求限速与
-人机验证；任务、成就、限时活动、观战以及 AI 托管均已从前后端移除。
+一个可在 Cloudflare Workers 上运行的全栈项目：功能与页面结构复刻自 `card.ffobb.top`，前端视觉已重做为自有主题
+「纸间俱乐部 · PAPER CLUB」（`frontend/styles/site/25-paperclub.css`：奶油纸底 + 墨棕文字 + 珊瑚主色 + 粉彩色块，
+牌面沿用原 `.card` 样式；当前站点域名为 `card.zhuyanyu.dpdns.org`），后端完全重写为 Worker + Durable Objects + D1。
+按要求不实现 ACE 反作弊、请求限速与人机验证；任务、成就、限时活动、观战以及 AI 托管均已从前后端移除。
 
 ## 快速开始（本地）
 
@@ -49,12 +50,14 @@ npm run deploy              # predeploy 自动构建前端，再发布 Worker �
 - **前端源码（frontend/）**：把原先压缩的 `public/app.js`、`public/style.css` 与 `index.html` 内联样式还原为多文件源码：
   - `frontend/src/**`：58 个 ES 模块（core / games / ui / app / legacy），顶层函数与变量已还原为语义化命名并附中文文件头注释，构建时由 esbuild 打包压缩回 `public/app.js`（IIFE）。
   - `frontend/styles/site/01~24-*.css`：站点样式按原层叠顺序编号拆分，拼接压缩为 `public/style.css`；`frontend/styles/theme/01~11-*.css` 为首页内联主题，拼成 `index.html` 的 `<style>`。
+  - `frontend/styles/site/25-paperclub.css`：**「纸间俱乐部」视觉主题覆盖层**（最后加载）：重映射颜色 / 字体 / 圆角 / 阴影令牌，并覆盖大厅、弹窗、榜单单、好友、牌桌（纸桌与墨色牌背）、休闲房间、棋类 / 麻将 / 飞行棋 / 军棋面板等组件；原 01~24 号文件保持不动，方便回退或调色。
   - `frontend/index.html` + `frontend/partials/*.html`：页面模板与 21 个 HTML 分片（原型页、弹窗、各 screen、结算浮层），构建时展开并注入内联主题。
   - 构建脚本 `scripts/build-frontend.mjs`：`npm run dev` / `npm run deploy` 前自动执行；日常改前端只需改 `frontend/`，勿直接改 `public/` 下三个产物。
   - 还原过程保持逻辑零改动：所有顶层短名（如 `En`/`ji`/`Vt`）已语义化，函数内部局部短名保留原压缩形态；并已通过旧/新产物同脚本交互对比与整页截图校验。
-- **前端复刻**：`public/index.html`、`style.css`、`app.js` 及 `/vendor/*` 引擎资源沿用原站，移除了 Cloudflare 注入脚本、
-  外部字体、ACE 触发入口、任务 / 成就 / 限时活动 / 观战相关的 DOM 与逻辑，并清理了已废弃的 CAPTCHA 验证码区域与重试、
-  AI 托管按钮与协议分支、农场（`pve`）遗留 UI 分支；保留现有页面与视觉风格。
+- **前端页面与主题**：交互逻辑、DOM 标识与 `/vendor/*` 引擎资源沿用复刻版本；视觉由 `25-paperclub.css` 统一换成
+  「纸间俱乐部」主题（品牌名 `纸间俱乐部 / PAPER CLUB`、首屏文案与牌扇、牌桌状态条在顶部、纸色棋盘与麻将桌、
+  新 favicon 三件套），并移除了 Cloudflare 注入脚本、外部字体、ACE 触发入口、任务 / 成就 / 限时活动 / 观战相关
+  的 DOM 与逻辑，清理了已废弃的 CAPTCHA 验证码区域与重试、AI 托管按钮与协议分支、农场（`pve`）遗留 UI 分支。
 - **账号**：注册（送 3000 欢乐豆）、登录、登出、会话恢复、改昵称；PBKDF2-SHA256 密码哈希，30 天会话。
 - **欢乐豆经济**：每日签到、破产救济、排行榜（财富 / 段位 / 赛季）、对局结算写库。
 - **匹配与房间**：初级/中级/高级/癞子场；真实双人匹配、等待 5 秒自动补机器人开局；自建房 6~24 位房间码、
@@ -110,7 +113,7 @@ WebSocket `bot-move` 提交，由服务端做轮次与合法性权威校验。
 frontend/                    前端源码（唯一改动入口）
   index.html                 页面模板（内联主题占位 + partials 引用）
   partials/*.html            页面分片（原型页 / 弹窗 / 大厅 / 牌桌 / 休闲 / 结算）
-  styles/site/*.css          站点样式源（编号即层叠顺序，构建为 public/style.css）
+  styles/site/*.css          站点样式源（编号即层叠顺序，构建为 public/style.css；25-paperclub.css 为纸间主题层）
   styles/theme/*.css         首页内联主题源（构建进 public/index.html 的 <style>）
   src/main.js                入口（按依赖顺序导入全部模块）
   src/core|games|ui|legacy|app/*.js  58 个语义化 ES 模块
