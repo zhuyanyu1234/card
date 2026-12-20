@@ -1,0 +1,37 @@
+<!-- ===== 意见反馈浮窗：玩家或游客提交问题与建议，登录玩家自动关联账号 ===== -->
+<div class="overlay feedback-overlay" id="feedbackOverlay" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle" hidden>
+  <div class="modal feedback-modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="feedbackTitle">意见反馈</h3>
+        <p>遇到问题或有建议？告诉我们，运营会尽快查看</p>
+      </div>
+      <button class="modal-x" type="button" data-close="feedbackOverlay" aria-label="关闭">✕</button>
+    </div>
+    <form id="feedbackForm" class="feedback-form" autocomplete="off">
+      <div class="field">
+        <label for="feedbackCategory">反馈类型</label>
+        <select id="feedbackCategory" name="category">
+          <option value="bug">故障反馈</option>
+          <option value="suggestion">功能建议</option>
+          <option value="game">对局 / 玩法</option>
+          <option value="account">账号问题</option>
+          <option value="other">其他</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="feedbackContent">反馈内容（必填，2~1000 字）</label>
+        <textarea id="feedbackContent" name="content" maxlength="1000" rows="5" placeholder="请描述你遇到的问题或建议，例如：在哪个玩法、怎么复现、希望怎么改进"></textarea>
+      </div>
+      <div class="field">
+        <label for="feedbackContact">联系方式（可选，最多 64 字）</label>
+        <input id="feedbackContact" name="contact" maxlength="64" placeholder="例如：站内用户名 / 邮箱 / QQ" />
+      </div>
+      <div class="feedback-err" id="feedbackErr" hidden></div>
+      <div class="feedback-foot">
+        <span class="feedback-note" id="feedbackNote">当前以游客身份提交，登录后会关联到你的账号</span>
+        <button class="btn btn--coral" id="feedbackSubmitBtn" type="submit">提交反馈</button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -55,6 +55,7 @@ import "./app/friends.js";
 import "./app/hall.js";
 import "./app/checkin.js";
 import "./app/legal.js";
+import "./app/community.js";
 import "./app/events-lobby.js";
 import "./app/events-room.js";
 import "./app/bootstrap.js";

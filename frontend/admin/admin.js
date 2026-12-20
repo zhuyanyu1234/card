@@ -10,9 +10,11 @@
     token: "",
     expiresAt: 0,
     tab: "overview",
-    loaded: { overview: 0, events: 0, users: 0 },
+    loaded: { overview: 0, events: 0, users: 0, feedback: 0, announcements: 0 },
     ev: { page: 1, pageSize: 30, total: 0 },
     us: { page: 1, pageSize: 20, total: 0 },
+    fb: { page: 1, pageSize: 20, total: 0, items: [] },
+    an: { page: 1, pageSize: 20, total: 0, items: [] },
     selectedUser: null,
     banPresets: [
       { key: "1d", label: "1 天" },
@@ -63,6 +65,10 @@
     "admin.kick": "踢下线",
     "admin.reset_password": "重置密码",
     "admin.export": "导出事件",
+    "admin.feedback": "处理反馈",
+    "admin.announcement.save": "保存公告",
+    "admin.announcement.delete": "删除公告",
+    "feedback.submit": "提交反馈",
     "api.error": "接口异常"
   };
 
@@ -168,6 +174,8 @@
     if (tab === "overview" && (force || !state.loaded.overview)) loadOverview();
     if (tab === "events" && (force || !state.loaded.events)) loadEvents();
     if (tab === "users" && (force || !state.loaded.users)) loadUsers();
+    if (tab === "feedback" && (force || !state.loaded.feedback)) loadFeedback();
+    if (tab === "announcements" && (force || !state.loaded.announcements)) loadAnnouncements();
   }
 
   /* ---------------- 概览 ---------------- */
@@ -209,7 +217,9 @@
         statCard("当前在线", s.online, false),
         statCard("封禁中账号", s.bannedUsers, s.bannedUsers > 0),
         statCard("总玩家数", s.totalUsers, false),
-        statCard("事件累计（永久保留）", s.totalEvents, false)
+        statCard("事件累计（永久保留）", s.totalEvents, false),
+        statCard("待处理反馈", s.feedbackPending, s.feedbackPending > 0),
+        statCard("已发布公告", s.announcementsActive, false)
       ].join("");
       rankList($("#ovFailIp"), d.failTopIp, function (it) { return esc(it.ip || "未知"); }, "近 24 小时没有登录失败记录");
       rankList($("#ovFailName"), d.failTopName, function (it) { return esc(it.name || "未知"); }, "近 24 小时没有登录失败记录");
@@ -615,6 +625,222 @@
     }
   }
 
+  /* ---------------- 反馈 ---------------- */
+  var FB_CATEGORIES = { bug: "故障反馈", suggestion: "功能建议", game: "对局 / 玩法", account: "账号问题", other: "其他" };
+  var FB_STATUSES = { pending: "待处理", processing: "处理中", resolved: "已解决", closed: "已关闭" };
+  var FB_STATUS_CLASS = { pending: "pending", processing: "processing", resolved: "resolved", closed: "closed" };
+
+  function fbStatusOptions(selected) {
+    return Object.keys(FB_STATUSES).map(function (k) {
+      return '<option value="' + esc(k) + '"' + (k === selected ? " selected" : "") + ">" + esc(FB_STATUSES[k]) + "</option>";
+    }).join("");
+  }
+
+  function loadFeedback() {
+    state.loaded.feedback = 1;
+    var body = {
+      page: state.fb.page,
+      page_size: state.fb.pageSize,
+      status: $("#fbStatus").value,
+      category: $("#fbCategory").value,
+      q: $("#fbQ").value.trim()
+    };
+    adminFetch("/feedback", body).then(function (d) {
+      var items = d.items || [];
+      state.fb.items = items;
+      state.fb.total = d.total || 0;
+      $("#fbBody").innerHTML = items.length
+        ? items.map(function (it) {
+            return (
+              '<tr><td class="mono">#' + it.id + '</td>' +
+              '<td class="mono nowrap">' + fmtTime(it.created_at) + '</td>' +
+              '<td>' + esc(it.user_name || "游客") + (it.user_id ? '<span class="kind-code">ID ' + it.user_id + "</span>" : "") + '</td>' +
+              '<td>' + esc(it.category_label || FB_CATEGORIES[it.category] || it.category) + '</td>' +
+              '<td><div class="cell-pre">' + esc(it.content) + '</div>' + (it.page ? '<div class="cell-sub">来源：' + esc(it.page) + "</div>" : "") + '</td>' +
+              '<td>' + esc(it.contact || "—") + '</td>' +
+              '<td><span class="badge ' + (FB_STATUS_CLASS[it.status] || "soft") + '">' + esc(it.status_label || FB_STATUSES[it.status] || it.status) + '</span></td>' +
+              '<td><div class="cell-pre">' + esc(it.admin_note || "—") + '</div></td>' +
+              '<td><button type="button" class="btn sm" data-fb="' + it.id + '">处理</button></td></tr>'
+            );
+          }).join("")
+        : '<tr><td colspan="9" class="empty">暂无反馈</td></tr>';
+      var pages = Math.max(1, Math.ceil(state.fb.total / state.fb.pageSize));
+      $("#fbPage").textContent = "第 " + state.fb.page + " / " + pages + " 页 · 共 " + fmtNum(state.fb.total) + " 条";
+    }).catch(function (e) {
+      state.loaded.feedback = 0;
+      toast(e.message, "err");
+    });
+  }
+
+  function openFeedbackModal(item) {
+    var box = openModal(
+      '<div class="modal-head"><div><h3>处理反馈 #' + item.id + '</h3><p>提交于 ' + fmtTime(item.created_at) + ' · ' + esc(item.category_label || FB_CATEGORIES[item.category] || item.category) + '</p></div><button type="button" class="x" data-close-modal aria-label="关闭">✕</button></div>' +
+      '<div class="modal-body">' +
+        '<div class="target-box">提交人：<b>' + esc(item.user_name || "游客") + '</b>' + (item.user_id ? "（#" + item.user_id + "）" : "") + " · 来源页面：" + esc(item.page || "—") + '</div>' +
+        '<div class="field"><label>反馈内容</label><div class="fb-quote">' + esc(item.content) + '</div></div>' +
+        (item.contact ? '<div class="field"><label>联系方式</label><div class="fb-quote">' + esc(item.contact) + '</div></div>' : "") +
+        '<div class="field"><label for="fbEditStatus">处理状态</label><select id="fbEditStatus">' + fbStatusOptions(item.status) + '</select></div>' +
+        '<div class="field"><label for="fbEditNote">处理备注（可选，最多 500 字）</label><textarea id="fbEditNote" maxlength="500" placeholder="例如：已复现并修复 / 已补偿 / 信息不足">' + esc(item.admin_note || "") + '</textarea></div>' +
+      '</div>' +
+      '<div class="modal-err" id="fbErr" hidden></div>' +
+      '<div class="modal-foot"><button type="button" class="btn ghost" data-close-modal>取消</button><button type="button" class="btn primary" id="fbSave">保存处理</button></div>'
+    );
+    var btn = $("#fbSave", box);
+    var errEl = $("#fbErr", box);
+    btn.addEventListener("click", function () {
+      if (btn.disabled) return;
+      errEl.hidden = true;
+      btn.disabled = true;
+      btn.textContent = "保存中…";
+      adminFetch("/feedback/update", {
+        id: item.id,
+        status: $("#fbEditStatus", box).value,
+        admin_note: $("#fbEditNote", box).value.trim()
+      }).then(function (r) {
+        toast("反馈 #" + item.id + " 已更新为「" + ((r.item && r.item.status_label) || "") + "」", "info");
+        state.loaded.overview = 0;
+        state.loaded.events = 0;
+        state.loaded.feedback = 0;
+        closeModal();
+        if (state.tab === "feedback") loadFeedback();
+      }).catch(function (e) {
+        btn.disabled = false;
+        btn.textContent = "保存处理";
+        errEl.hidden = false;
+        errEl.textContent = e.message || "保存失败";
+      });
+    });
+  }
+
+  /* ---------------- 公告管理 ---------------- */
+  var AN_STATE_CLASS = { draft: "soft", published: "normal", expired: "soft" };
+
+  function tsToLocalInput(ts) {
+    if (!ts) return "";
+    var d = new Date(ts);
+    var off = d.getTimezoneOffset() * 60000;
+    return new Date(ts - off).toISOString().slice(0, 16);
+  }
+  function localInputToTs(v) {
+    if (!v) return 0;
+    var t = new Date(v).getTime();
+    return Number.isFinite(t) ? Math.round(t) : NaN;
+  }
+
+  function loadAnnouncements() {
+    state.loaded.announcements = 1;
+    adminFetch("/announcements", {
+      page: state.an.page,
+      page_size: state.an.pageSize,
+      status: $("#anStatus").value,
+      q: $("#anQ").value.trim()
+    }).then(function (d) {
+      var items = d.items || [];
+      state.an.items = items;
+      state.an.total = d.total || 0;
+      $("#anBody").innerHTML = items.length
+        ? items.map(function (it) {
+            return (
+              '<tr><td class="mono">#' + it.id + '</td>' +
+              '<td><b>' + esc(it.title) + '</b><div class="cell-sub an-preview">' + esc(String(it.body || "").slice(0, 80)) + (String(it.body || "").length > 80 ? "…" : "") + '</div></td>' +
+              '<td><span class="badge ' + (AN_STATE_CLASS[it.state] || "soft") + '">' + esc(it.state_label || it.state) + '</span></td>' +
+              '<td>' + (it.pinned ? "置顶" : "—") + '</td>' +
+              '<td class="mono nowrap">' + fmtTime(it.published_at) + '</td>' +
+              '<td class="mono nowrap">' + (it.expires_at ? fmtTime(it.expires_at) : "永不过期") + '</td>' +
+              '<td class="mono nowrap">' + fmtTime(it.updated_at) + '</td>' +
+              '<td class="nowrap"><button type="button" class="btn sm" data-an-edit="' + it.id + '">编辑</button> <button type="button" class="btn sm danger" data-an-del="' + it.id + '">删除</button></td></tr>'
+            );
+          }).join("")
+        : '<tr><td colspan="8" class="empty">暂无公告</td></tr>';
+      var pages = Math.max(1, Math.ceil(state.an.total / state.an.pageSize));
+      $("#anPage").textContent = "第 " + state.an.page + " / " + pages + " 页 · 共 " + fmtNum(state.an.total) + " 条";
+    }).catch(function (e) {
+      state.loaded.announcements = 0;
+      toast(e.message, "err");
+    });
+  }
+
+  function openAnnouncementModal(item) {
+    var isEdit = !!item;
+    item = item || { title: "", body: "", status: "draft", pinned: false, expires_at: 0 };
+    var box = openModal(
+      '<div class="modal-head"><div><h3>' + (isEdit ? "编辑公告 #" + item.id : "新建公告") + '</h3><p>保存后立即生效；已发布且未过期的公告会展示在大厅公告入口</p></div><button type="button" class="x" data-close-modal aria-label="关闭">✕</button></div>' +
+      '<div class="modal-body">' +
+        '<div class="field"><label for="anTitle">标题（2~80 字）</label><input id="anTitle" type="text" maxlength="80" value="' + esc(item.title || "") + '" placeholder="例如：周末维护通知" /></div>' +
+        '<div class="field"><label for="anBody">公告正文（2~2000 字）</label><textarea id="anBody" maxlength="2000" rows="6" placeholder="支持换行，按纯文本展示">' + esc(item.body || "") + '</textarea></div>' +
+        '<div class="field"><label for="anStatusEdit">发布状态</label><select id="anStatusEdit"><option value="draft"' + (item.status === "draft" ? " selected" : "") + '>草稿（不在玩家端展示）</option><option value="published"' + (item.status === "published" ? " selected" : "") + '>发布（玩家端可见）</option></select></div>' +
+        '<div class="field"><label for="anExpires">过期时间（可选，留空表示永不过期；按本机时区）</label><input id="anExpires" type="datetime-local" value="' + esc(tsToLocalInput(item.expires_at)) + '" /></div>' +
+        '<div class="field"><label class="check-row"><input id="anPinned" type="checkbox"' + (item.pinned ? " checked" : "") + ' /> 置顶显示</label></div>' +
+      '</div>' +
+      '<div class="modal-err" id="anErr" hidden></div>' +
+      '<div class="modal-foot"><button type="button" class="btn ghost" data-close-modal>取消</button><button type="button" class="btn primary" id="anSave">' + (isEdit ? "保存修改" : "创建公告") + '</button></div>'
+    );
+    var btn = $("#anSave", box);
+    var errEl = $("#anErr", box);
+    btn.addEventListener("click", function () {
+      if (btn.disabled) return;
+      errEl.hidden = true;
+      var title = $("#anTitle", box).value.trim();
+      var bodyText = $("#anBody", box).value.trim();
+      if (title.length < 2 || title.length > 80) { errEl.hidden = false; errEl.textContent = "请填写公告标题（2~80 字）"; return; }
+      if (bodyText.length < 2 || bodyText.length > 2000) { errEl.hidden = false; errEl.textContent = "请填写公告正文（2~2000 字）"; return; }
+      var expiresAt = localInputToTs($("#anExpires", box).value);
+      if (!Number.isFinite(expiresAt)) { errEl.hidden = false; errEl.textContent = "过期时间不合法"; return; }
+      var payload = {
+        title: title,
+        body: bodyText,
+        status: $("#anStatusEdit", box).value,
+        pinned: $("#anPinned", box).checked,
+        expires_at: expiresAt
+      };
+      if (isEdit) payload.id = item.id;
+      btn.disabled = true;
+      btn.textContent = "保存中…";
+      adminFetch("/announcement/save", payload).then(function () {
+        toast(isEdit ? "公告已保存" : "公告已创建", "info");
+        state.loaded.overview = 0;
+        state.loaded.events = 0;
+        state.loaded.announcements = 0;
+        closeModal();
+        if (state.tab === "announcements") loadAnnouncements();
+      }).catch(function (e) {
+        btn.disabled = false;
+        btn.textContent = isEdit ? "保存修改" : "创建公告";
+        errEl.hidden = false;
+        errEl.textContent = e.message || "保存失败";
+      });
+    });
+  }
+
+  function confirmDeleteAnnouncement(item) {
+    var box = openModal(actionShell(
+      "删除公告",
+      "删除后玩家端不再展示，操作会记入管理员操作事件",
+      '<div class="target-box">公告：<b>' + esc(item.title) + '</b>（#' + item.id + "）</div>",
+      "确认删除"
+    ));
+    var btn = $("#actConfirm", box);
+    var errEl = $("#actErr", box);
+    btn.addEventListener("click", function () {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = "删除中…";
+      adminFetch("/announcement/delete", { id: item.id }).then(function () {
+        toast("公告已删除", "info");
+        state.loaded.overview = 0;
+        state.loaded.events = 0;
+        state.loaded.announcements = 0;
+        closeModal();
+        if (state.tab === "announcements") loadAnnouncements();
+      }).catch(function (e) {
+        btn.disabled = false;
+        btn.textContent = "确认删除";
+        errEl.hidden = false;
+        errEl.textContent = e.message || "删除失败";
+      });
+    });
+  }
+
   /* ---------------- 事件绑定 ---------------- */
   function bindEvents() {
     $("#loginForm").addEventListener("submit", function (ev) {
@@ -683,6 +909,50 @@
     $("#usBody").addEventListener("click", function (ev) {
       var btn = ev.target.closest ? ev.target.closest("[data-user]") : null;
       if (btn) openUser(Number(btn.dataset.user));
+    });
+
+    $("#fbRefresh").addEventListener("click", loadFeedback);
+    $("#fbSearch").addEventListener("click", function () { state.fb.page = 1; loadFeedback(); });
+    $("#fbQ").addEventListener("keydown", function (ev) { if (ev.key === "Enter") { state.fb.page = 1; loadFeedback(); } });
+    $("#fbStatus").addEventListener("change", function () { state.fb.page = 1; loadFeedback(); });
+    $("#fbCategory").addEventListener("change", function () { state.fb.page = 1; loadFeedback(); });
+    $("#fbPrev").addEventListener("click", function () { if (state.fb.page > 1) { state.fb.page--; loadFeedback(); } });
+    $("#fbNext").addEventListener("click", function () {
+      var pages = Math.max(1, Math.ceil(state.fb.total / state.fb.pageSize));
+      if (state.fb.page < pages) { state.fb.page++; loadFeedback(); }
+    });
+    $("#fbBody").addEventListener("click", function (ev) {
+      var btn = ev.target.closest ? ev.target.closest("[data-fb]") : null;
+      if (!btn) return;
+      var id = Number(btn.dataset.fb);
+      var item = (state.fb.items || []).filter(function (x) { return x.id === id; })[0];
+      if (item) openFeedbackModal(item);
+    });
+
+    $("#anRefresh").addEventListener("click", loadAnnouncements);
+    $("#anNew").addEventListener("click", function () { openAnnouncementModal(null); });
+    $("#anSearch").addEventListener("click", function () { state.an.page = 1; loadAnnouncements(); });
+    $("#anQ").addEventListener("keydown", function (ev) { if (ev.key === "Enter") { state.an.page = 1; loadAnnouncements(); } });
+    $("#anStatus").addEventListener("change", function () { state.an.page = 1; loadAnnouncements(); });
+    $("#anPrev").addEventListener("click", function () { if (state.an.page > 1) { state.an.page--; loadAnnouncements(); } });
+    $("#anNext").addEventListener("click", function () {
+      var pages = Math.max(1, Math.ceil(state.an.total / state.an.pageSize));
+      if (state.an.page < pages) { state.an.page++; loadAnnouncements(); }
+    });
+    $("#anBody").addEventListener("click", function (ev) {
+      var editBtn = ev.target.closest ? ev.target.closest("[data-an-edit]") : null;
+      if (editBtn) {
+        var editId = Number(editBtn.dataset.anEdit);
+        var editItem = (state.an.items || []).filter(function (x) { return x.id === editId; })[0];
+        if (editItem) openAnnouncementModal(editItem);
+        return;
+      }
+      var delBtn = ev.target.closest ? ev.target.closest("[data-an-del]") : null;
+      if (delBtn) {
+        var delId = Number(delBtn.dataset.anDel);
+        var delItem = (state.an.items || []).filter(function (x) { return x.id === delId; })[0];
+        if (delItem) confirmDeleteAnnouncement(delItem);
+      }
     });
 
     $("#modalBack").addEventListener("click", function (ev) {

@@ -4,6 +4,7 @@ import { makePasswordHash, verifyPassword } from "./passwords.js";
 import { recordEvent, requestMeta, clientMeta } from "./events.js";
 import { handleAdmin } from "./admin.js";
 import { bannedMessage } from "./admin-rules.js";
+import { submitFeedback, listAnnouncements } from "./community.js";
 import {
   ROOMS,
   roomConfig,
@@ -884,6 +885,11 @@ export async function handleApi(request, env, ctx) {
   const meta = requestMeta(request);
 
   if (path.startsWith("/admin/")) return handleAdmin(request, env, path, body);
+  if (path === "/feedback/submit") {
+    const user = await authUser(env, body, { required: false });
+    return json(await submitFeedback(env, body, user, meta));
+  }
+  if (path === "/announcements/list") return json(await listAnnouncements(env, body));
   if (path === "/presence/ping" || path === "/custom/rooms") return json(await handlePresence(env, path, body));
   if (path.startsWith("/auth/")) return json(await handleAuth(env, path, body, meta));
   if (path.startsWith("/beans/")) return json(await handleBeans(env, path, body, meta));

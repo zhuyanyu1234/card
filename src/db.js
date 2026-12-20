@@ -1,5 +1,6 @@
 import SCHEMA from "../migrations/0001_init.sql";
 import SCHEMA_2 from "../migrations/0002_events_and_bans.sql";
+import SCHEMA_3 from "../migrations/0003_feedback_and_announcements.sql";
 
 let readyPromise = null;
 
@@ -8,7 +9,7 @@ export function ensureDb(env) {
   if (!env.DB) throw new Error("D1 binding DB is missing");
   if (!readyPromise) {
     // D1 exec() is newline-oriented and cannot run multi-line DDL; run each statement via prepare().
-    const sql = `${SCHEMA}\n${SCHEMA_2}`.replace(/^\s*--.*$/gm, "").trim();
+    const sql = `${SCHEMA}\n${SCHEMA_2}\n${SCHEMA_3}`.replace(/^\s*--.*$/gm, "").trim();
     const statements = sql.split(";").map((s) => s.trim()).filter(Boolean);
     readyPromise = (async () => {
       for (const statement of statements) {

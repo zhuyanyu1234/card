@@ -25,6 +25,14 @@ import {
   normalizeReason,
 } from "./admin-rules.js";
 import { makePasswordHash } from "./passwords.js";
+import {
+  FEEDBACK_CATEGORIES,
+  FEEDBACK_STATUSES,
+  decorateAnnouncement,
+  decorateFeedback,
+  normalizeAnnouncement,
+  normalizeFeedbackUpdate,
+} from "./community-rules.js";
 
 const ADMIN_NAME = "管理员";
 const MAX_PAGE_SIZE = 100;
@@ -210,6 +218,8 @@ export async function handleAdmin(request, env, path, body) {
       bannedUsers,
       totalUsers,
       totalEvents,
+      feedbackPending,
+      announcementsActive,
       failTopIpRows,
       failTopNameRows,
       recentAdminRows,
@@ -223,6 +233,11 @@ export async function handleAdmin(request, env, path, body) {
       one("SELECT COUNT(*) AS c FROM users WHERE banned_until > ?", now),
       one("SELECT COUNT(*) AS c FROM users"),
       one("SELECT COUNT(*) AS c FROM events"),
+      one("SELECT COUNT(*) AS c FROM feedback WHERE status IN ('pending', 'processing')"),
+      one(
+        "SELECT COUNT(*) AS c FROM announcements WHERE status = 'published' AND published_at > 0 AND (expires_at = 0 OR expires_at > ?)",
+        now,
+      ),
       env.DB.prepare(
         "SELECT ip, COUNT(*) AS c FROM events WHERE kind = 'auth.login' AND result = 'fail' AND ts >= ? AND ip IS NOT NULL AND ip != '' GROUP BY ip ORDER BY c DESC LIMIT 5",
       ).bind(since).all(),
@@ -235,7 +250,18 @@ export async function handleAdmin(request, env, path, body) {
     return json({
       now,
       since,
-      stats: { register, loginOk, loginFail, adminActions, online, bannedUsers, totalUsers, totalEvents },
+      stats: {
+        register,
+        loginOk,
+        loginFail,
+        adminActions,
+        online,
+        bannedUsers,
+        totalUsers,
+        totalEvents,
+        feedbackPending,
+        announcementsActive,
+      },
       failTopIp: (failTopIpRows.results || []).map((r) => ({ ip: r.ip, count: Number(r.c || 0) })),
       failTopName: (failTopNameRows.results || []).map((r) => ({ name: r.name, count: Number(r.c || 0) })),
       recentAdmin: (recentAdminRows.results || []).map(parseEvent),
@@ -541,6 +567,213 @@ export async function handleAdmin(request, env, path, body) {
       temp_password: mode === "generate" ? newPass : undefined,
       sessions_kicked: kicked,
     });
+  }
+
+  /* ------------------------------ 反馈管理 ------------------------------ */
+  if (path === "/admin/feedback") {
+    const { page, pageSize, offset } = pageParams(body, 20);
+    const where = [];
+    const binds = [];
+    const status = typeof body.status === "string" ? body.status.trim() : "";
+    if (status && Object.prototype.hasOwnProperty.call(FEEDBACK_STATUSES, status)) {
+      where.push("status = ?");
+      binds.push(status);
+    }
+    const category = typeof body.category === "string" ? body.category.trim() : "";
+    if (category && Object.prototype.hasOwnProperty.call(FEEDBACK_CATEGORIES, category)) {
+      where.push("category = ?");
+      binds.push(category);
+    }
+    const q = typeof body.q === "string" ? body.q.trim().slice(0, 64) : "";
+    if (q) {
+      const like = likeArg(q);
+      where.push(
+        "(user_name LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\' OR contact LIKE ? ESCAPE '\\' OR page LIKE ? ESCAPE '\\')",
+      );
+      for (let i = 0; i < 4; i++) binds.push(like);
+    }
+    const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const totalRow = await env.DB.prepare(`SELECT COUNT(*) AS c FROM feedback ${clause}`).bind(...binds).first();
+    const rows = await env.DB.prepare(`SELECT * FROM feedback ${clause} ORDER BY id DESC LIMIT ? OFFSET ?`)
+      .bind(...binds, pageSize, offset)
+      .all();
+    return json({
+      items: (rows.results || []).map(decorateFeedback),
+      total: totalRow ? Number(totalRow.c || 0) : 0,
+      page,
+      page_size: pageSize,
+    });
+  }
+
+  if (path === "/admin/feedback/update") {
+    const id = Number(body.id);
+    if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, "缺少反馈 ID", "BAD_FEEDBACK");
+    const row = await env.DB.prepare("SELECT * FROM feedback WHERE id = ?").bind(id).first();
+    if (!row) throw new HttpError(404, "反馈不存在", "FEEDBACK_NOT_FOUND");
+    const fail = async (code, message) => {
+      await recordEvent(env, {
+        ...meta,
+        kind: "admin.feedback",
+        result: "fail",
+        reason: code,
+        actor_name: ADMIN_NAME,
+        target_id: row.user_id || null,
+        target_name: row.user_name || null,
+        meta: { feedback_id: id },
+      });
+      throw new HttpError(400, message, code);
+    };
+    const normalized = normalizeFeedbackUpdate(body);
+    if (!normalized.ok) await fail(normalized.code, normalized.error);
+    const v = normalized.value;
+    const handledAt = v.status === "resolved" || v.status === "closed" ? now : 0;
+    await env.DB.prepare("UPDATE feedback SET status = ?, admin_note = ?, updated_at = ?, handled_at = ? WHERE id = ?")
+      .bind(v.status, v.admin_note, now, handledAt, id)
+      .run();
+    const fresh = await env.DB.prepare("SELECT * FROM feedback WHERE id = ?").bind(id).first();
+    await recordEvent(env, {
+      ...meta,
+      kind: "admin.feedback",
+      result: "ok",
+      reason: v.admin_note ? v.admin_note.slice(0, 120) : `反馈 #${id} → ${FEEDBACK_STATUSES[v.status]}`,
+      actor_name: ADMIN_NAME,
+      target_id: row.user_id || null,
+      target_name: row.user_name || null,
+      meta: { feedback_id: id, status: v.status, status_label: FEEDBACK_STATUSES[v.status], has_note: !!v.admin_note },
+    });
+    return json({
+      ok: true,
+      item: decorateFeedback(
+        fresh || { ...row, status: v.status, admin_note: v.admin_note, updated_at: now, handled_at: handledAt },
+      ),
+    });
+  }
+
+  /* ------------------------------ 公告管理 ------------------------------ */
+  if (path === "/admin/announcements") {
+    const { page, pageSize, offset } = pageParams(body, 20);
+    const where = [];
+    const binds = [];
+    const status = typeof body.status === "string" ? body.status.trim() : "";
+    if (status === "draft" || status === "published") {
+      where.push("status = ?");
+      binds.push(status);
+    }
+    const q = typeof body.q === "string" ? body.q.trim().slice(0, 64) : "";
+    if (q) {
+      const like = likeArg(q);
+      where.push("(title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\')");
+      binds.push(like, like);
+    }
+    const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const totalRow = await env.DB.prepare(`SELECT COUNT(*) AS c FROM announcements ${clause}`).bind(...binds).first();
+    const rows = await env.DB.prepare(`SELECT * FROM announcements ${clause} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`)
+      .bind(...binds, pageSize, offset)
+      .all();
+    return json({
+      items: (rows.results || []).map((r) => decorateAnnouncement(r, now)),
+      total: totalRow ? Number(totalRow.c || 0) : 0,
+      page,
+      page_size: pageSize,
+      now,
+    });
+  }
+
+  if (path === "/admin/announcement/save") {
+    const rawId = body.id;
+    const id = rawId === undefined || rawId === null || rawId === "" ? 0 : Number(rawId);
+    if (!Number.isInteger(id) || id < 0) throw new HttpError(400, "公告 ID 不合法", "BAD_ANNOUNCEMENT");
+    let existing = null;
+    if (id > 0) {
+      existing = await env.DB.prepare("SELECT * FROM announcements WHERE id = ?").bind(id).first();
+      if (!existing) throw new HttpError(404, "公告不存在", "ANNOUNCEMENT_NOT_FOUND");
+    }
+    const normalized = normalizeAnnouncement(body);
+    if (!normalized.ok) {
+      await recordEvent(env, {
+        ...meta,
+        kind: "admin.announcement.save",
+        result: "fail",
+        reason: normalized.code,
+        actor_name: ADMIN_NAME,
+        meta: { announcement_id: id || null, action: id > 0 ? "update" : "create" },
+      });
+      throw new HttpError(400, normalized.error, normalized.code);
+    }
+    const v = normalized.value;
+    const publishedAt =
+      v.status === "published"
+        ? existing && existing.status === "published" && Number(existing.published_at) > 0
+          ? Number(existing.published_at)
+          : now
+        : existing
+          ? Number(existing.published_at) || 0
+          : 0;
+    let savedId = id;
+    if (id > 0) {
+      await env.DB.prepare(
+        "UPDATE announcements SET title = ?, body = ?, pinned = ?, status = ?, published_at = ?, expires_at = ?, updated_at = ? WHERE id = ?",
+      )
+        .bind(v.title, v.body, v.pinned, v.status, publishedAt, v.expires_at, now, id)
+        .run();
+    } else {
+      const res = await env.DB.prepare(
+        `INSERT INTO announcements (title, body, pinned, status, published_at, expires_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+        .bind(v.title, v.body, v.pinned, v.status, publishedAt, v.expires_at, now, now)
+        .run();
+      savedId = Number(res && res.meta && res.meta.last_row_id) || 0;
+    }
+    const fresh = savedId
+      ? await env.DB.prepare("SELECT * FROM announcements WHERE id = ?").bind(savedId).first()
+      : null;
+    const item = decorateAnnouncement(
+      fresh || {
+        id: savedId,
+        title: v.title,
+        body: v.body,
+        pinned: v.pinned,
+        status: v.status,
+        published_at: publishedAt,
+        expires_at: v.expires_at,
+        created_at: existing ? existing.created_at : now,
+        updated_at: now,
+      },
+      now,
+    );
+    await recordEvent(env, {
+      ...meta,
+      kind: "admin.announcement.save",
+      result: "ok",
+      reason: v.title.slice(0, 120),
+      actor_name: ADMIN_NAME,
+      meta: {
+        announcement_id: savedId,
+        action: id > 0 ? "update" : "create",
+        status: v.status,
+        pinned: !!v.pinned,
+        expires_at: v.expires_at,
+      },
+    });
+    return json({ ok: true, item });
+  }
+
+  if (path === "/admin/announcement/delete") {
+    const id = Number(body.id);
+    if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, "缺少公告 ID", "BAD_ANNOUNCEMENT");
+    const row = await env.DB.prepare("SELECT * FROM announcements WHERE id = ?").bind(id).first();
+    if (!row) throw new HttpError(404, "公告不存在", "ANNOUNCEMENT_NOT_FOUND");
+    await env.DB.prepare("DELETE FROM announcements WHERE id = ?").bind(id).run();
+    await recordEvent(env, {
+      ...meta,
+      kind: "admin.announcement.delete",
+      result: "ok",
+      reason: String(row.title || "").slice(0, 120),
+      actor_name: ADMIN_NAME,
+      meta: { announcement_id: id, status: row.status || "draft", pinned: !!row.pinned },
+    });
+    return json({ ok: true });
   }
 
   throw new HttpError(404, "接口不存在", "NOTFOUND");

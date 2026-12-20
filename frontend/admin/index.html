@@ -40,6 +40,8 @@
         <button type="button" data-tab="overview" class="on">概览</button>
         <button type="button" data-tab="events">事件流</button>
         <button type="button" data-tab="users">玩家</button>
+        <button type="button" data-tab="feedback">反馈</button>
+        <button type="button" data-tab="announcements">公告</button>
       </nav>
       <div class="spacer"></div>
       <span class="sess" id="sessInfo"></span>
@@ -89,6 +91,7 @@
           <option value="room">牌桌房间</option>
           <option value="casual">休闲房间</option>
           <option value="game">对局动作与结算</option>
+          <option value="feedback">反馈</option>
           <option value="admin">管理员操作</option>
           <option value="api">接口异常</option>
         </select>
@@ -141,6 +144,71 @@
         <div class="pager"><button type="button" class="btn ghost sm" id="usPrev">上一页</button><span id="usPage">—</span><button type="button" class="btn ghost sm" id="usNext">下一页</button></div>
       </div>
       <div class="card user-panel" id="userPanel" hidden></div>
+    </section>
+
+    <!-- 反馈 -->
+    <section id="tab-feedback" class="tab-panel" hidden>
+      <div class="page-head">
+        <div><h1>反馈</h1><p>玩家与游客提交的反馈；处理状态与备注会写入管理员操作事件</p></div>
+        <div class="head-actions"><button type="button" class="btn ghost sm" id="fbRefresh">刷新</button></div>
+      </div>
+      <div class="filters">
+        <select id="fbStatus" aria-label="处理状态">
+          <option value="">全部状态</option>
+          <option value="pending">待处理</option>
+          <option value="processing">处理中</option>
+          <option value="resolved">已解决</option>
+          <option value="closed">已关闭</option>
+        </select>
+        <select id="fbCategory" aria-label="反馈类型">
+          <option value="">全部分类</option>
+          <option value="bug">故障反馈</option>
+          <option value="suggestion">功能建议</option>
+          <option value="game">对局 / 玩法</option>
+          <option value="account">账号问题</option>
+          <option value="other">其他</option>
+        </select>
+        <input id="fbQ" placeholder="搜索 玩家 / 内容 / 联系方式 / 页面" maxlength="64" />
+        <button type="button" class="btn" id="fbSearch">查询</button>
+      </div>
+      <div class="card">
+        <div class="tbl-wrap">
+          <table class="data">
+            <thead><tr><th>ID</th><th>时间（北京）</th><th>玩家</th><th>分类</th><th>内容</th><th>联系方式</th><th>状态</th><th>处理备注</th><th></th></tr></thead>
+            <tbody id="fbBody"></tbody>
+          </table>
+        </div>
+        <div class="pager"><button type="button" class="btn ghost sm" id="fbPrev">上一页</button><span id="fbPage">—</span><button type="button" class="btn ghost sm" id="fbNext">下一页</button></div>
+      </div>
+    </section>
+
+    <!-- 公告 -->
+    <section id="tab-announcements" class="tab-panel" hidden>
+      <div class="page-head">
+        <div><h1>公告</h1><p>发布站点公告：草稿 / 发布切换、置顶与可选过期时间；保存与删除都会记入管理员操作事件</p></div>
+        <div class="head-actions">
+          <button type="button" class="btn ghost sm" id="anRefresh">刷新</button>
+          <button type="button" class="btn primary sm" id="anNew">新建公告</button>
+        </div>
+      </div>
+      <div class="filters">
+        <select id="anStatus" aria-label="公告状态">
+          <option value="">全部状态</option>
+          <option value="published">已发布</option>
+          <option value="draft">草稿</option>
+        </select>
+        <input id="anQ" placeholder="搜索 标题 / 正文" maxlength="64" />
+        <button type="button" class="btn" id="anSearch">查询</button>
+      </div>
+      <div class="card">
+        <div class="tbl-wrap">
+          <table class="data">
+            <thead><tr><th>ID</th><th>标题</th><th>状态</th><th>置顶</th><th>发布时间（北京）</th><th>过期时间（北京）</th><th>更新时间（北京）</th><th></th></tr></thead>
+            <tbody id="anBody"></tbody>
+          </table>
+        </div>
+        <div class="pager"><button type="button" class="btn ghost sm" id="anPrev">上一页</button><span id="anPage">—</span><button type="button" class="btn ghost sm" id="anNext">下一页</button></div>
+      </div>
     </section>
   </main>
 </div>

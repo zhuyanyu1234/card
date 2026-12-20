@@ -1,0 +1,14 @@
+<!-- ===== 站点公告浮窗：展示已发布且未过期的公告（置顶优先） ===== -->
+<div class="overlay ann-overlay" id="annOverlay" role="dialog" aria-modal="true" aria-labelledby="annTitle" hidden>
+  <div class="modal ann-modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="annTitle">站点公告</h3>
+        <p>纸间俱乐部最新公告与维护通知</p>
+      </div>
+      <button class="modal-x" type="button" data-close="annOverlay" aria-label="关闭">✕</button>
+    </div>
+    <div class="ann-list" id="annList" aria-live="polite"></div>
+    <div class="ann-foot"><p class="ann-note">公告由运营发布，最新消息会显示在这里</p></div>
+  </div>
+</div>

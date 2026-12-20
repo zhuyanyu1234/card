@@ -179,6 +179,8 @@ document.addEventListener("keydown", (e) => {
       "renameOverlay",
       "checkinOverlay",
       "termsOverlay",
+      "annOverlay",
+      "feedbackOverlay",
     ].forEach(
       (t) => {
         let u = document.getElementById(t);

@@ -84,14 +84,17 @@ npm run deploy              # predeploy 自动构建前端（含 /admin 后台�
 - **好友与消息**：加好友、接受/拒绝、删除、私聊轮询、未读数、房间邀请。
 - **历史与回放**：战绩列表、回放数据存取。
 - **在线人数**：`/api/presence/ping`（60 秒活跃窗口）。
+- **反馈与公告**：大厅顶栏「公告」按钮（带未读徽标）打开公告浮窗，仅展示已发布且未过期的公告（置顶优先）；大厅页脚「意见反馈」打开反馈表单，登录玩家或游客均可提交（分类、内容 2~1000 字、可选联系方式），登录账号自动关联并记录 `feedback.submit` 事件。公告与反馈接口见 `src/community.js`，规则校验见 `src/community-rules.js`，表结构见 `migrations/0003_feedback_and_announcements.sql`，决策见 `docs/adr/0004-feedback-and-announcements.md`。
 - **管理后台（`/admin`，独立静态页，不打包进主站 `app.js`、不进导航）**：
   - 鉴权：单一环境变量 `ADMIN_KEY`（256 bit 随机）换 12 小时管理会话（HMAC-SHA256，前端只存 `sessionStorage` 并用 `Authorization: Bearer`）；不做登录限流（沿用站点约定），所有登录成败记事件；不建管理员账号表。见 `docs/adr/0002-admin-auth-env-key.md`。
-  - 概览：近 24h 注册 / 登录成功 / 登录失败 / 管理员处置次数、当前在线、封禁中账号、总玩家、事件累计；登录失败 Top IP 与 Top 账号；最近管理员操作与最近 12 条事件。
+  - 概览：近 24h 注册 / 登录成功 / 登录失败 / 管理员处置次数、当前在线、封禁中账号、总玩家、事件累计、待处理反馈、已发布公告；登录失败 Top IP 与 Top 账号；最近管理员操作与最近 12 条事件。
   - 事件流：筛选（类型前缀 / 结果 / 时间范围）+ 全文搜索（玩家名 / IP / 设备号 / 指纹 / 原因 / 类型）+ 分页 + 点击展开完整来源信息；支持 JSONL / CSV 导出（导出本身记 `admin.export`）。
   - 玩家：搜索 / 状态筛选 / 详情（资料、欢乐豆、有效会话、最近 40 条关联事件）；账号处置（均必填原因、弹窗二次确认、写管理员操作事件）：改欢乐豆（设为 / 增减）、封禁（1 天 / 7 天 / 30 天 / 365 天 / 永久，立即清空会话踢下线，登录与接口拦截并提示原因，到期自动恢复）、解封、踢下线、重置密码（仅后台：生成 12 位一次性临时密码或指定新密码，不记密码值，同时踢下线；主站不提供自助改密）。见 `docs/adr/0003-account-ban-and-admin-reset-password.md`。
+  - 反馈：按状态（待处理 / 处理中 / 已解决 / 已关闭）/ 分类 / 关键词筛选分页，查看提交人、内容与联系方式，弹窗更新处理状态与可选备注；每次处理写 `admin.feedback` 事件（不把反馈正文写入事件 meta）。
+  - 公告：列表（草稿 / 已发布 / 已过期）、搜索 / 状态筛选；新建 / 编辑（标题 2~80 字、正文 2~2000 字、草稿 / 发布、置顶、可选过期时间）与删除；保存 / 删除分别写 `admin.announcement.save` / `admin.announcement.delete` 事件。见 `docs/adr/0004-feedback-and-announcements.md`。
 - **业务事件记录（永久保留，只追加）**：
   - 表 `migrations/0002_events_and_bans.sql` 的 `events`：`ts/kind/result/reason/actor_id/actor_name/target_id/target_name/ip/ua/country/colo/ray_id/device_id/fp/meta`（索引 ts、kind+ts、actor、target、ip）。`users` 增加 `banned_until/ban_reason/banned_at`。
-  - 全量业务事件：认证（注册/登录/登出/改昵称/未授权拒绝/封禁拦截，登录失败内部区分 `NO_USER`/`BAD_PASS` 对外仍统一提示）、欢乐豆（签到/救济）、好友私聊（请求/通过/拒绝/删除/私聊/邀请）、匹配、牌桌房间与对局（进入/离开/断线/聊天/快捷语/添加人机/开局/每个出牌等动作/结算/再来一局）、休闲房（进入/离开/断线/准备/开局/动作/结算）、管理员操作（`admin.*`）、接口异常（`api.error`，404/405/5xx）。不记逐张手牌点数明细（战绩与回放已有）。见 `docs/adr/0001-events-sync-d1-permanent-retention.md`。
+  - 全量业务事件：认证（注册/登录/登出/改昵称/未授权拒绝/封禁拦截，登录失败内部区分 `NO_USER`/`BAD_PASS` 对外仍统一提示）、欢乐豆（签到/救济）、好友私聊（请求/通过/拒绝/删除/私聊/邀请）、匹配、牌桌房间与对局（进入/离开/断线/聊天/快捷语/添加人机/开局/每个出牌等动作/结算/再来一局）、休闲房（进入/离开/断线/准备/开局/动作/结算）、反馈提交（`feedback.submit`）、管理员操作（`admin.*`，含反馈处理与公告保存/删除）、接口异常（`api.error`，404/405/5xx）。不记逐张手牌点数明细（战绩与回放已有）。见 `docs/adr/0001-events-sync-d1-permanent-retention.md`。
   - 每条事件都由服务端写入：来源信息取 Cloudflare 边缘头（`CF-Connecting-IP`、UA、`CF-IPCountry`、`cf-ray`/`colo`）；前端每次 API 请求与 WS 加入自动附带 `dev`（设备号）与 `fp`（浏览器指纹哈希）。密码、会话 token 及其哈希永不落库，`meta` 按敏感键规则清洗。
   - 写入全部为同步 `await`（写失败仅 `console.error` 不阻断主流程）；不自动过期、不自动清理；不接 R2，备份靠后台「导出 CSV / JSONL」下载本地文件。术语见 `GLOSSARY.md`。
 
@@ -162,9 +165,13 @@ src/events.js                事件记录（requestMeta / clientMeta / recordEve
 src/admin.js                 后台 API：/api/admin/*（登录、概览、事件、导出、玩家查询与处置）
 src/admin-auth.js            ADMIN_KEY 常量时间比较、管理会话 HMAC 签发与校验
 src/admin-rules.js           后台规则纯函数（原因校验、封禁时长、改豆、临时密码、封禁文案）
+src/community.js             玩家侧反馈提交与公告列表接口
+src/community-rules.js       反馈 / 公告校验与展示字段纯函数
 src/passwords.js             PBKDF2-SHA256 密码哈希（玩家与后台重置密码共用）
 migrations/0002_events_and_bans.sql  事件表与封禁字段
-GLOSSARY.md / docs/adr/      领域术语表与架构决策记录（ADR 0001~0003）
+migrations/0003_feedback_and_announcements.sql  反馈与公告表
+GLOSSARY.md / docs/adr/      领域术语表与架构决策记录（ADR 0001~0004）
+docs/agents/                 Agent skills 配置（domain 文档消费规则、triage 标签映射）
 src/snapshot.js              Durable Object 状态快照编解码与引擎恢复
 src/room.js                  RoomDO：棋牌房间 Durable Object
 src/casual.js                CasualDO：休闲房间 Durable Object
