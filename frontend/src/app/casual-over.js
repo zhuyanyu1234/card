@@ -9,6 +9,7 @@ import {
   stopCasualTimer,
 } from "./casual-session.js";
 import { escapeHtml, safeCssColor, byId, createEl } from "./dom.js";
+import { refreshAccountBeans } from "./auth.js";
 import {
   destroyCasualPage,
   FLY_TEAM_LABELS,
@@ -102,6 +103,15 @@ export function showCasualOver(e) {
     (casualRoom.viewName = "over"),
     stopCasualTimer(),
     destroyCasualPage());
+  // 本局欢乐豆变动（服务端在终局时对登录玩家结算后随 over 下发，显示在名称旁）
+  let bd =
+    e.beansDelta && typeof e.beansDelta === "object" ? e.beansDelta : null;
+  let beanBadge = (id) => {
+    if (!bd || typeof bd[id] !== "number" || bd[id] === 0) return "";
+    let v = bd[id];
+    return `<b class="co-beandelta ${v > 0 ? "pos" : "neg"}">${v > 0 ? "+" : ""}${v}</b>`;
+  };
+  refreshAccountBeans().catch(() => {});
   let t = e.ranking || [],
     u = ["\u{1F947}", "\u{1F948}", "\u{1F949}"],
     n = isInteractiveBoardGame(e.game),
@@ -125,7 +135,7 @@ export function showCasualOver(e) {
           y = !n && F.connected === false;
         return `<div class="co-rank${F.id === casualRoom.myId ? " me" : ""}${y ? " co-rank--off" : ""}${n ? ` co-rank--${["win", "lose", "draw"].includes(F.result) ? F.result : "lose"}` : ""}">
       <span class="co-rank__no">${u[g] || g + 1}</span>
-      <span class="co-rank__name">${i ? flySeatTagHtml(F.seat) : ""}${escapeHtml(F.name)}${y ? '<b class="co-off">\u79BB\u7EBF</b>' : ""}${F.id === casualRoom.myId ? '<b class="co-you">\u4F60</b>' : ""}</span>
+      <span class="co-rank__name">${i ? flySeatTagHtml(F.seat) : ""}${escapeHtml(F.name)}${beanBadge(F.id)}${y ? '<b class="co-off">\u79BB\u7EBF</b>' : ""}${F.id === casualRoom.myId ? '<b class="co-you">\u4F60</b>' : ""}</span>
       <span class="co-rank__val">${E}</span>
     </div>`;
       })

@@ -55,6 +55,17 @@ test("card engines survive snapshot and restore", () => {
   }
 });
 
+/** boardFor 内含 Date.now() 生成的 deadline，毫秒级抖动会导致偶发断言失败，比较前剔除。 */
+function stripVolatile(value) {
+  if (Array.isArray(value)) return value.map(stripVolatile);
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) if (k !== "deadline") out[k] = stripVolatile(v);
+    return out;
+  }
+  return value;
+}
+
 test("casual engines survive snapshot and restore", () => {
   const cases = [
     ["gomoku", 2],
@@ -75,8 +86,8 @@ test("casual engines survive snapshot and restore", () => {
     if (game === "c24" || game === "mahjong") engine.start();
     const restored = restoreCasualEngine(snapshotCasualEngine(engine), game, players, opts);
     assert.ok(restored, `${game} 应恢复成功`);
-    assert.deepEqual(restored.boardFor("p0"), engine.boardFor("p0"), game);
-    assert.deepEqual(restored.boardFor("p1"), engine.boardFor("p1"), game);
+    assert.deepEqual(stripVolatile(restored.boardFor("p0")), stripVolatile(engine.boardFor("p0")), game);
+    assert.deepEqual(stripVolatile(restored.boardFor("p1")), stripVolatile(engine.boardFor("p1")), game);
     if (game === "mahjong") {
       assert.ok(restored.mahjong instanceof MahjongGame, "mahjong 嵌套实例原型应恢复");
       assert.equal(restored.mj, restored.mahjong, "mj 别名应指向同一实例");

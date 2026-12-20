@@ -11,6 +11,7 @@ import {
 import { hasConnectedHuman, normalizeCasualLobbyPlayers } from "./lifecycle.js";
 import { ensureDb } from "./db.js";
 import { recordEvent, requestMeta } from "./events.js";
+import { computeCasualDeltas } from "./casual-rewards.js";
 
 const STORAGE_KEY = "casual-state";
 const OVER_RETURN_DELAY = 2200;
@@ -304,7 +305,7 @@ export class CasualDO extends DurableObject {
       players: this.players.slice().sort((a, b) => a.seat - b.seat).map((p) => ({
         id: p.id, name: p.name, seat: p.seat, ready: !!p.ready, host: p.host,
         connected: !!p.connected, score: p.score || 0, found: p.found || 0,
-        isBot: !!p.isBot, ...(this.room.game === "mahjong" ? { beans: 3000 } : {}),
+        isBot: !!p.isBot, ...(this.room.game === "mahjong" ? { beans: typeof p.beans === "number" ? p.beans : 3000 } : {}),
       })),
     };
   }
@@ -483,10 +484,24 @@ export class CasualDO extends DurableObject {
     let seat = 0;
     while (used.has(seat)) seat++;
     const host = this.players.length === 0;
+    // 解析登录会话：休闲局也结算欢乐豆，需要知道玩家账号（游客不结算）。
+    let account = null;
+    if (msg.session) {
+      try {
+        await ensureDb(this.env);
+        account = await this.env.DB.prepare(
+          "SELECT u.id, u.beans FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?",
+        )
+          .bind(String(msg.session), Date.now())
+          .first();
+      } catch {}
+    }
     p = {
       id: "c" + randHex(14), token: randHex(14), name, seat,
       ready: false, host, connected: true, score: 0, found: 0, isBot: false,
       botDifficulty: this.room.botDifficulty,
+      userId: account ? account.id : null,
+      beans: account ? Number(account.beans) || 0 : undefined,
     };
     this.players.push(p);
     this.cancelEmptyCleanup();
@@ -496,7 +511,7 @@ export class CasualDO extends DurableObject {
     this.send(ws, { t: "hello", roomId: this.room.roomId, game: null });
     this.send(ws, {
       t: "joined", playerId: p.id, token: p.token, seat: p.seat, name: p.name,
-      host, game: this.room.game, ...(this.room.game === "mahjong" ? { beans: 3000 } : {}),
+      host, game: this.room.game, ...(this.room.game === "mahjong" ? { beans: typeof p.beans === "number" ? p.beans : 3000 } : {}),
     });
     this.broadcast({ t: "info", msg: `${name} 进入了房间` });
     this.sendLobby();
@@ -794,6 +809,24 @@ export class CasualDO extends DurableObject {
     this.clearTimers();
     this.room.phase = "over";
     this.engine.over = true;
+    // 小额欢乐豆结算：赢家 +300，其余真人平摊 -300；仅登录玩家入账。
+    const allDeltas = computeCasualDeltas(over, this.players);
+    const settled = [];
+    if (allDeltas.length) {
+      for (const d of allDeltas) {
+        const p = this.players.find((x) => x.id === d.id);
+        if (!p || p.isBot || !p.userId) continue;
+        try {
+          await ensureDb(this.env);
+          await this.env.DB.prepare("UPDATE users SET beans = MAX(0, beans + ?) WHERE id = ?").bind(d.delta, p.userId).run();
+          const row = await this.env.DB.prepare("SELECT beans FROM users WHERE id = ?").bind(p.userId).first();
+          p.beans = row ? Number(row.beans) || 0 : Math.max(0, (Number(p.beans) || 0) + d.delta);
+          settled.push({ id: p.id, name: p.name, delta: d.delta });
+        } catch (err) {
+          console.error("casual beans settle failed", err);
+        }
+      }
+    }
     await this.record(null, {
       kind: "game.over",
       result: "ok",
@@ -810,11 +843,16 @@ export class CasualDO extends DurableObject {
               value: r.value,
             }))
           : undefined,
+        beans: settled.length ? settled.map((x) => ({ name: x.name, delta: x.delta })) : undefined,
       },
     });
     const delay = OVER_RETURN_DELAY;
     this.room.overDue = Date.now() + delay;
-    this.broadcast(over);
+    this.broadcast(
+      settled.length
+        ? { ...over, beansDelta: Object.fromEntries(settled.map((x) => [x.id, x.delta])) }
+        : over,
+    );
     // Reflect updated scores in the in-memory player rows for a subsequent replay.
     if (Array.isArray(over.ranking)) {
       for (const row of over.ranking) {
