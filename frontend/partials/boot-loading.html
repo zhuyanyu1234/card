@@ -1,0 +1,17 @@
+    <!-- ==================== 启动加载面 ====================
+         首屏静态显示，不依赖 app.js；app.js 初始化完成后由 boot-loading.js 淡出移除。 -->
+    <div class="pc-boot" id="bootScreen" role="status" aria-live="polite" aria-busy="true">
+      <div class="pc-boot__panel">
+        <span class="pc-boot__mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><rect x="4" y="9" width="21" height="28" rx="5" fill="#FFD3BF" stroke="#28231B" stroke-width="1.8" transform="rotate(-9 14.5 23)"/><rect x="14" y="6" width="21" height="28" rx="5" fill="#FFFDF7" stroke="#28231B" stroke-width="1.8" transform="rotate(6 24.5 20)"/><path d="M25 15.5c1.5 1.6 3.3 2.8 3.3 4.6 0 1-.8 1.8-1.8 1.8-.5 0-1-.2-1.4-.6.1.9.4 1.6 1 2.3h-2.2c.6-.7.9-1.4 1-2.3-.4.4-.9.6-1.4.6-1 0-1.8-.8-1.8-1.8 0-1.8 1.8-3 3.3-4.6z" fill="#FF7A59"/><circle cx="9" cy="11" r="3.2" fill="#FFE6A6" stroke="#28231B" stroke-width="1.6"/></svg>
+        </span>
+        <div class="pc-boot__brand"><b>纸间俱乐部</b><span>PAPER CLUB · 联机对战</span></div>
+        <h1 class="pc-boot__title">正在准备牌桌</h1>
+        <p class="pc-boot__status">加载牌桌与大厅资源，请稍候…</p>
+        <div class="pc-boot__bar" role="progressbar" aria-label="页面加载进度" aria-valuetext="加载中">
+          <span class="pc-boot__fill"></span>
+        </div>
+        <span class="pc-boot__hint">纸牌已洗好，马上开局</span>
+        <noscript><p class="pc-boot__noscript">需要启用 JavaScript 才能进入站点。</p></noscript>
+      </div>
+    </div>

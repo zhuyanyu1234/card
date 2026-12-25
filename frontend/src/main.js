@@ -60,3 +60,4 @@ import "./app/events-lobby.js";
 import "./app/events-room.js";
 import "./app/bootstrap.js";
 import "./app/presence.js";
+import "./app/boot-loading.js";

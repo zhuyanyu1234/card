@@ -1,0 +1,167 @@
+/* ==========================================================================
+   27-boot-loading.css — 首屏启动加载面（纸间俱乐部视觉）
+   --------------------------------------------------------------------------
+   #bootScreen 是 <body> 首节点的固定全屏层，z-index 高于提示条/弹窗；
+   由 frontend/src/app/boot-loading.js 在应用初始化完成后淡出移除。
+   ========================================================================== */
+
+#bootScreen.pc-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px max(20px, env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom, 0px));
+  background-color: var(--pc-paper, #FAF5EA);
+  background-image: radial-gradient(rgba(120, 100, 70, .085) 1px, transparent 1.4px);
+  background-size: 24px 24px;
+  color: var(--pc-ink, #28231B);
+  font-family: var(--pc-sans, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .32s ease, visibility .32s ease;
+}
+
+#bootScreen.pc-boot.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pc-boot__panel {
+  width: min(400px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 34px 30px 28px;
+  background: var(--pc-card, #FFFDF7);
+  border: 1px solid var(--pc-line, #E7DDCB);
+  border-radius: 24px;
+  box-shadow: var(--pc-shadow, 0 22px 48px -30px rgba(80, 58, 26, .5));
+}
+
+.pc-boot__mark {
+  display: block;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 12px;
+  animation: pc-boot-float 2.8s ease-in-out infinite;
+}
+
+.pc-boot__mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes pc-boot-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.pc-boot__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.3;
+}
+
+.pc-boot__brand b {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  color: var(--pc-ink, #28231B);
+}
+
+.pc-boot__brand span {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  color: var(--pc-ink3, #A0927D);
+}
+
+.pc-boot__title {
+  margin: 18px 0 8px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: var(--pc-ink, #28231B);
+}
+
+.pc-boot__status {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--pc-ink2, #766C5E);
+}
+
+.pc-boot__bar {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #F1E8D3;
+  border: 1px solid var(--pc-line, #E7DDCB);
+}
+
+.pc-boot__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 42%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--pc-coral-d, #EE5F3C), var(--pc-coral, #FF7A59) 55%, #FFB38A);
+  box-shadow: 0 0 14px rgba(255, 122, 89, .35);
+  animation: pc-boot-slide 1.35s cubic-bezier(.45, .05, .35, 1) infinite;
+}
+
+@keyframes pc-boot-slide {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(260%); }
+}
+
+.pc-boot__hint {
+  margin-top: 12px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--pc-ink3, #A0927D);
+}
+
+.pc-boot__noscript {
+  width: 100%;
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px dashed var(--pc-line2, #D8CBAF);
+  font-size: 13px;
+  line-height: 1.6;
+  color: #B4462B;
+}
+
+@media (max-width: 420px) {
+  .pc-boot__panel {
+    padding: 28px 20px 24px;
+    border-radius: 20px;
+  }
+  .pc-boot__title {
+    font-size: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bootScreen.pc-boot {
+    transition: none;
+  }
+  .pc-boot__mark {
+    animation: none;
+  }
+  .pc-boot__fill {
+    width: 55%;
+    left: 22%;
+    transform: none;
+    animation: none;
+  }
+}

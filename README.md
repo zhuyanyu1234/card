@@ -72,6 +72,7 @@ npm run deploy              # predeploy 自动构建前端（含 /admin 后台�
   - `frontend/index.html` + `frontend/partials/*.html`：页面模板与 21 个 HTML 分片（原型页、弹窗、各 screen、结算浮层），构建时展开并注入内联主题。
   - 构建脚本 `scripts/build-frontend.mjs`：`npm run dev` / `npm run deploy` 前自动执行；日常改前端只需改 `frontend/`，勿直接改 `public/` 下三个产物。
   - 还原过程保持逻辑零改动：所有顶层短名（如 `En`/`ji`/`Vt`）已语义化，函数内部局部短名保留原压缩形态；并已通过旧/新产物同脚本交互对比与整页截图校验。
+- **首屏加载面**：`frontend/partials/boot-loading.html` + `frontend/styles/site/27-boot-loading.css` + `frontend/src/app/boot-loading.js`。页面首屏静态显示「纸间俱乐部」主题加载面，`app.js` 初始化完成后淡出移除，不阻塞应用加载。
 - **前端页面与主题**：交互逻辑、DOM 标识与 `/vendor/*` 引擎资源沿用复刻版本；视觉由 `25-paperclub.css` 统一换成
   「纸间俱乐部」主题（品牌名 `纸间俱乐部 / PAPER CLUB`、首屏文案与牌扇、牌桌状态条在顶部、纸色棋盘与麻将桌、
   新 favicon 三件套），并移除了 Cloudflare 注入脚本、外部字体、ACE 触发入口、任务 / 成就 / 限时活动 / 观战相关
@@ -144,7 +145,7 @@ WebSocket `bot-move` 提交，由服务端做轮次与合法性权威校验。
 ```
 frontend/                    前端源码（唯一改动入口）
   index.html                 页面模板（内联主题占位 + partials 引用）
-  partials/*.html            页面分片（原型页 / 弹窗 / 大厅 / 牌桌 / 休闲 / 结算）
+  partials/*.html            页面分片（原型页 / 弹窗 / 大厅 / 牌桌 / 休闲 / 结算；boot-loading.html 为首屏加载面）
   admin/                     管理后台源码（index.html / admin.css / admin.js，构建为 public/admin/index.html 单文件）
   styles/site/*.css          站点样式源（编号即层叠顺序，构建为 public/style.css；25-paperclub.css 为纸间主题层）
   styles/theme/*.css         首页内联主题源（构建进 public/index.html 的 <style>）
