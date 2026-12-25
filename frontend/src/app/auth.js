@@ -15,6 +15,24 @@ export function displayName() {
   return (e && (e.nick || e.name)) || "";
 }
 
+export function guestNickname() {
+  let e = "";
+  try {
+    e = localStorage.getItem("ddz_guest_name") || "";
+  } catch {}
+  if (/^游客#\d{4}$/.test(e)) return e;
+  let t = crypto.getRandomValues(new Uint8Array(2));
+  e = `游客#${String(((t[0] << 8) | t[1]) % 10000).padStart(4, "0")}`;
+  try {
+    localStorage.setItem("ddz_guest_name", e);
+  } catch {}
+  return e;
+}
+
+export function defaultNickname() {
+  return displayName() || guestNickname();
+}
+
 export function openRenameModal() {
   if (!roomState.session) {
     setLoginVisible(true);
@@ -104,6 +122,22 @@ export async function refreshAccountBeans() {
           `\u{1FA78} \u4F60\u6709\u4F5C\u5F0A\u6B20\u6B3E ${formatBeans(roomState.debt)}\uFF1A\u8FD8\u6E05\u524D\u6240\u6709\u65B0\u5F97\u6B22\u4E50\u8C46\u81EA\u52A8\u62B5\u6263`,
           "error",
         )));
+    // 低于 1000 豆时服务端自动发放救济金（每日 3 次），这里给出提示。
+    if (e.relief && e.relief.amount > 0) {
+      playSfx("coin");
+      toast(
+        `💊 欢乐豆不足 1000，已自动发放救济金 ${e.relief.amount} 豆${e.relief.left > 0 ? `（今日还可自动救济 ${e.relief.left} 次）` : "（今日救济次数已用完）"}`,
+        "info",
+      );
+    } else if (e.relief && e.relief.exhausted) {
+      let t = todayKey();
+      storage.get("ddz_relief_notice") !== t &&
+        (storage.set("ddz_relief_notice", t),
+        toast(
+          "💊 欢乐豆不足 1000，但今日 3 次自动救济已用完，明天再来",
+          "warn",
+        ));
+    }
   } catch {}
   updateMatchButton();
 }
@@ -116,6 +150,9 @@ export function renderAuthState() {
   }
   ((dom.authUser.style.display = e ? "" : "none"),
     dom.btnFriends && (dom.btnFriends.style.display = e ? "" : "none"),
+    dom.btnHistory && (dom.btnHistory.style.display = e ? "" : "none"),
+    dom.btnSignin && (dom.btnSignin.style.display = e ? "" : "none"),
+    dom.beansChip && (dom.beansChip.style.display = e ? "" : "none"),
     e ||
       ((roomState.friendsData = null),
       updateFriendsBadge(),
@@ -141,16 +178,13 @@ export function renderAuthState() {
     (a &&
       (a.title = `\u6635\u79F0\uFF1A${u}\uFF08\u70B9\u51FB\u4FEE\u6539\uFF09`),
       (dom.walletBeans.textContent =
-        roomState.beans == null ? "\u2014" : formatBeans(roomState.beans)),
-      (dom.btnClaim.style.display = ""));
+        roomState.beans == null ? "\u2014" : formatBeans(roomState.beans)));
     let i = todayKey(),
-      l = storage.get("ddz_signin") === i,
-      d = document.getElementById("checkinDesc");
+      l = storage.get("ddz_signin") === i;
     ((dom.btnSignin.disabled = !1),
-      d &&
-        (d.textContent = l
-          ? "\u4ECA\u65E5\u5DF2\u7B7E\u5230 \u2713 \u00B7 \u67E5\u770B\u8FDE\u7B7E\u8FDB\u5EA6"
-          : "\u8FDE\u7B7E 1~7 \u5929\uFF0C\u5956\u52B1\u9010\u65E5\u52A0\u7801"));
+      (dom.btnSignin.title = l
+        ? "\u4ECA\u65E5\u5DF2\u7B7E\u5230 \u2713 \u00B7 \u67E5\u770B\u8FDE\u7B7E\u8FDB\u5EA6"
+        : "\u8FDE\u7B7E 1~7 \u5929\uFF0C\u5956\u52B1\u9010\u65E5\u52A0\u7801"));
   } else {
     (dom.walletBeans && (dom.walletBeans.textContent = "\u2014"),
       dom.authName && (dom.authName.textContent = "\u6E38\u5BA2"));
@@ -159,7 +193,16 @@ export function renderAuthState() {
     let n = document.getElementById("userChip");
     n && (n.title = "\u70B9\u51FB\u767B\u5F55");
   }
+  syncNicknameInputs();
   renderRoomTip();
+}
+
+function syncNicknameInputs() {
+  let e = defaultNickname().slice(0, 12);
+  dom.name && (dom.name.value = e);
+  dom.hallJoinName && (dom.hallJoinName.value = e);
+  let t = document.getElementById("co-name");
+  t && (t.value = e);
 }
 
 export function todayKey() {
@@ -190,8 +233,12 @@ export var authMode = "login";
 
 export function switchAuthTab(e) {
   ((authMode = e),
+    dom.tabLogin.classList.toggle("on", e === "login"),
     dom.tabLogin.classList.toggle("active", e === "login"),
+    dom.tabLogin.setAttribute("aria-selected", String(e === "login")),
+    dom.tabRegister.classList.toggle("on", e === "register"),
     dom.tabRegister.classList.toggle("active", e === "register"),
+    dom.tabRegister.setAttribute("aria-selected", String(e === "register")),
     (dom.btnAuth.textContent =
       e === "login" ? "\u767B \u5F55" : "\u6CE8 \u518C"));
   let t = document.getElementById("confirmField"),
@@ -270,28 +317,6 @@ export async function logout() {
     toast("\u5DF2\u9000\u51FA\u767B\u5F55", "info"));
 }
 
-export async function claimReliefBeans() {
-  if (!roomState.session)
-    return toast(
-      "\u767B\u5F55\u540E\u624D\u80FD\u9886\u53D6\u6551\u6D4E\u8C46",
-      "warn",
-    );
-  try {
-    let e = await apiRequest("/beans/claim", {
-      token: roomState.session.token,
-    });
-    ((roomState.beans = e.beans),
-      playSfx("coin"),
-      toast(
-        `\u9886\u53D6\u6210\u529F\uFF0C\u83B7\u5F97 ${e.amount} \u6B22\u4E50\u8C46${typeof e.left == "number" ? `\uFF08\u4ECA\u65E5\u5269 ${e.left} \u6B21\uFF09` : ""}`,
-        "info",
-      ),
-      renderAuthState());
-  } catch (e) {
-    toast(e.message);
-  }
-}
-
 export async function claimSignin() {
   if (!roomState.session)
     return toast(
@@ -315,10 +340,8 @@ export async function claimSignin() {
     if (/已经签到/.test(e.message)) {
       storage.set("ddz_signin", todayKey());
       dom.btnSignin.disabled = false;
-      let l = document.getElementById("checkinDesc");
-      l &&
-        (l.textContent =
-          "\u4ECA\u65E5\u5DF2\u7B7E\u5230 \u2713 \u00B7 \u67E5\u770B\u8FDE\u7B7E\u8FDB\u5EA6");
+      dom.btnSignin.title =
+        "\u4ECA\u65E5\u5DF2\u7B7E\u5230 \u2713 \u00B7 \u67E5\u770B\u8FDE\u7B7E\u8FDB\u5EA6";
       toast(e.message, "info");
     } else {
       dom.btnSignin.disabled = false;

@@ -10,7 +10,7 @@ export function hasConnectedHuman(list) {
 
 /**
  * Build the post-game lobby roster for a casual room:
- * - bots are removed (so a 1-human room shows "1/2 人" with 人机开局 / 添加人机 again)
+ * - bots are removed (so a 1-human room shows "1/2 人" with an empty seat again)
  * - per-game fields (ready / score / found / trustee) are reset
  * - the existing host is kept when still connected, otherwise the next connected human takes over
  */

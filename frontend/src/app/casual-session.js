@@ -1,5 +1,5 @@
 /**
- * 休闲联机房间会话：房间号加入、WebSocket 连接/重连/消息分发、房间大厅与 HUD 渲染、计时器与快捷语。
+ * 休闲联机房间会话：房间号加入、WebSocket 连接/重连/消息分发、房间大厅与 HUD 渲染、计时器。
  */
 import { escapeHtml, byId, createEl } from "./dom.js";
 import {
@@ -8,7 +8,6 @@ import {
   FLY_ONLY_GAMES,
   isInteractiveBoardGame,
   normalizeCasualGame,
-  EMOTE_TEXTS,
   CASUAL_GAME_DESCS,
 } from "./casual-meta.js";
 import {
@@ -41,8 +40,11 @@ import {
 } from "./casual-engine.js";
 import { MJ_SEAT_NAMES } from "../games/mahjong.js";
 import { getDeviceId, computeFingerprint, fpCache } from "./identity.js";
+import { defaultNickname } from "./auth.js";
 
-export var casualRoom = null;
+// 不写 `= null`：存在循环依赖时该顶层初始化会在 bootstrap 之后执行，
+// 会清空 URL 自动进房时已创建的 casualRoom，导致连接卡在「连接中…」。
+export var casualRoom;
 
 export function openCasualRoom(e, t = {}) {
   let u = byId("co-body");
@@ -378,10 +380,6 @@ export function handleCasualMessage(e) {
       case "elo":
         onCasualElo(e);
         break;
-      case "emote":
-        pushCasualFeed(`${e.name}\uFF1A${e.text}`);
-        break;
-        break;
       case "info":
         pushCasualFeed(e.msg || "");
         break;
@@ -456,22 +454,19 @@ export function randomRoomCode(e = 8) {
 
 export function renderCasualJoin() {
   casualRoom.viewName = "join";
-  let e = null,
-    t = "";
+  let e = null;
   try {
     e = localStorage.getItem("ddz_casual_last");
   } catch {}
-  try {
-    t = localStorage.getItem("ddz_name") || "";
-  } catch {}
+  let t = defaultNickname();
   ((e = casualRoom.preferRoom || e || randomRoomCode()),
-    (t = casualRoom.preferName || t),
+    (t = (casualRoom.preferName || t).slice(0, 12)),
     (getCasualBody().innerHTML = `
     <div class="co-center">
       <div class="co-card">
         <div class="co-card__title">${CASUAL_GAME_NAMES[casualRoom.game]} \xB7 \u8054\u673A</div>
         <div class="co-card__sub">${CASUAL_GAME_DESCS[casualRoom.game]}</div>
-        <div class="field"><label>\u6635\u79F0</label><input id="co-name" maxlength="12" placeholder="\u6700\u591A 12 \u4E2A\u5B57" value="${escapeHtml(t)}" /></div>
+        <div class="field"><label>\u6635\u79F0</label><input id="co-name" maxlength="12" placeholder="\u6700\u591A 12 \u4E2A\u5B57" value="${escapeHtml(t)}" readonly aria-readonly="true" /></div>
         <div class="field">
           <label>\u623F\u95F4\u53F7\uFF08\u548C\u597D\u53CB\u7528\u540C\u4E00\u4E2A\u623F\u95F4\u53F7\u5373\u53EF\u540C\u623F\uFF09</label>
           <div class="row"><input id="co-room" maxlength="24" value="${escapeHtml(e)}" /><button id="co-rand" type="button" style="flex:0 0 auto">\u968F\u673A</button></div>
@@ -494,7 +489,7 @@ export function renderCasualJoin() {
 
 export function joinCasualRoom() {
   if (casualRoom.ws) return;
-  let e = (byId("co-name").value || "").trim().slice(0, 12) || "\u73A9\u5BB6",
+  let e = (byId("co-name").value || "").trim().slice(0, 12) || defaultNickname(),
     t = (byId("co-room").value || "").trim();
   if (!/^[A-Za-z0-9_-]{1,24}$/.test(t)) {
     byId("co-tip").textContent =
@@ -534,11 +529,9 @@ export function renderCasualRoom() {
         </div>
         <div class="co-hud" id="co-hud"></div>
         <div class="co-actions" id="co-actions"></div>
-        <div class="co-emote-bar" id="co-emote-bar"></div>
       </div>`),
       (byId("co-code").textContent = casualRoom.room),
-      byId("co-copy").addEventListener("click", copyCasualInvite),
-      renderEmoteBar()),
+      byId("co-copy").addEventListener("click", copyCasualInvite)),
     renderCasualHud());
 }
 
@@ -584,18 +577,67 @@ export function copyCasualInvite() {
     : u();
 }
 
-export function renderEmoteBar() {
-  let e = byId("co-emote-bar");
-  if (e) {
-    e.innerHTML = "";
-    for (let t of EMOTE_TEXTS) {
-      let u = createEl("button", "qc-btn", t);
-      ((u.type = "button"),
-        u.addEventListener("click", () => sendCasual({ t: "emote", text: t })),
-        e.appendChild(u));
-    }
-  }
+export function closeSeatMenus() {
+  document.querySelectorAll(".co-seat-menu").forEach((e) => {
+    if (e.hidden) return;
+    e.hidden = true;
+    let t = e.closest(".co-seat")?.querySelector(".co-player--empty");
+    t && t.setAttribute("aria-expanded", "false");
+  });
 }
+
+function toggleSeatMenu(e) {
+  let t = e.querySelector(".co-seat-menu");
+  if (!t) return;
+  let u = t.hidden;
+  closeSeatMenus();
+  if (!u) return;
+  t.hidden = false;
+  e.querySelector(".co-player--empty")?.setAttribute("aria-expanded", "true");
+  let n = t.getBoundingClientRect();
+  t.classList.toggle("co-seat-menu--right", n.right > innerWidth - 10);
+}
+
+function createEmptySeat(isHost) {
+  let e = createEl("div", "co-seat"),
+    t = createEl("button", "co-player co-player--empty");
+  ((t.type = "button"),
+    t.setAttribute("aria-haspopup", "menu"),
+    t.setAttribute("aria-expanded", "false"),
+    (t.innerHTML =
+      '<span class="co-empty__title"><span class="co-empty__plus" aria-hidden="true">＋</span>空位</span><span class="co-empty__sub">点击邀请 / 添加人机</span>'));
+  let u = createEl("div", "co-seat-menu");
+  u.setAttribute("role", "menu");
+  u.hidden = true;
+  let n = (label, action) => {
+    let a = createEl("button", "co-seat-menu__item", label);
+    ((a.type = "button"),
+      a.setAttribute("role", "menuitem"),
+      a.addEventListener("click", (i) => {
+        (i.stopPropagation(), closeSeatMenus(), action());
+      }),
+      u.appendChild(a));
+  };
+  isHost && n("＋ 添加人机", () => sendCasual({ t: "addbot" }));
+  n("复制邀请链接", copyCasualInvite);
+  ((t.addEventListener("click", (a) => {
+    (a.stopPropagation(), toggleSeatMenu(e));
+  }),
+    t.addEventListener("keydown", (a) => {
+      (a.key === "Enter" || a.key === " ") &&
+        (a.preventDefault(), a.stopPropagation(), toggleSeatMenu(e));
+    })),
+    e.append(t, u));
+  return e;
+}
+
+document.addEventListener("click", (e) => {
+  !(e.target && e.target.closest && e.target.closest(".co-seat-menu")) &&
+    closeSeatMenus();
+});
+document.addEventListener("keydown", (e) => {
+  e.key === "Escape" && closeSeatMenus();
+});
 
 export function renderCasualHud() {
   let e = byId("co-hud");
@@ -711,11 +753,13 @@ export function renderCasualHud() {
           ? "\u989C\u8272\u5F85\u5B9A"
           : sideName(n, m),
       F =
-        n === "c24"
-          ? i.has(o.id)
-            ? '<i class="ok">\u5DF2\u7B54\u5BF9</i>'
-            : "<i>\u601D\u8003\u4E2D</i>"
-          : `<i>${escapeHtml(f)}${casualRoom.board && h === m && !casualRoom.board.winner ? (o.id === casualRoom.myId ? " \xB7 \u8BE5\u4F60\u8D70" : " \xB7 \u8BE5\u4ED6\u8D70") : ""}</i>`,
+        u === "lobby"
+          ? `<i${o.ready || o.isBot ? ' class="ok"' : ""}>${o.ready || o.isBot ? "已准备" : "未准备"}</i>`
+          : n === "c24"
+            ? i.has(o.id)
+              ? '<i class="ok">\u5DF2\u7B54\u5BF9</i>'
+              : "<i>\u601D\u8003\u4E2D</i>"
+            : `<i>${escapeHtml(f)}${casualRoom.board && h === m && !casualRoom.board.winner ? (o.id === casualRoom.myId ? " \xB7 \u8BE5\u4F60\u8D70" : " \xB7 \u8BE5\u4ED6\u8D70") : ""}</i>`,
       g = n === "c24" ? (o.score || 0) + " \u5206" : "";
     ((p.innerHTML = `
       <div class="co-player__top">
@@ -724,6 +768,12 @@ export function renderCasualHud() {
       </div>
       <div class="co-player__st">${F}</div>`),
       a.appendChild(p));
+  }
+  if (u === "lobby") {
+    let o = Math.max(Number(casualRoom.lobby.maxPlayers) || 0, t.length),
+      i = t.find((h) => h.id === casualRoom.myId),
+      isHost = !!(i && i.host);
+    for (let p = t.length; p < o; p++) a.appendChild(createEmptySeat(isHost));
   }
   e.appendChild(a);
   let l = byId("co-actions");
@@ -743,24 +793,11 @@ export function renderCasualHud() {
       l.appendChild(m),
       p)
     ) {
-      let h = createEl(
-        "button",
-        "primary",
-        t.length < 2 ? "\u4EBA\u673A\u5F00\u5C40" : "\u5F00\u59CB\u6E38\u620F",
-      );
-      if (
-        ((h.type = "button"),
+      let h = createEl("button", "primary", "开始游戏");
+      ((h.type = "button"),
         (h.id = "co-start"),
         h.addEventListener("click", () => sendCasual({ t: "start" })),
-        l.appendChild(h),
-        t.length < casualRoom.lobby.maxPlayers)
-      ) {
-        let E = createEl("button", "ghost", "+ \u6DFB\u52A0\u4EBA\u673A");
-        ((E.type = "button"),
-          (E.id = "co-addbot"),
-          E.addEventListener("click", () => sendCasual({ t: "addbot" })),
-          l.appendChild(E));
-      }
+        l.appendChild(h));
       let f = createEl(
         "span",
         "co-actions__hint",

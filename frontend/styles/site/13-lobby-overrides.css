@@ -4,7 +4,8 @@ body {
 }
 #screen-lobby {
   background:var(--ink,#081410)!important;
-  overflow-y:auto
+  overflow-y:auto;
+  overflow-x:hidden
 }
 #screen-lobby .lobby-bg,#screen-lobby .lobby-top,#screen-lobby .lobby-stage,#screen-lobby .lobby-bottom,#screen-lobby .guest-card{
   display:none!important

@@ -103,7 +103,7 @@
   border-color:#b4502e;
   color:#6e2410
 }
-button,.card,.pill--mult,.dock__btn,.qc-btn,.chip-btn,.room-card,.mode-card,.seat,.co-suit,.hist-replay,.ghost,.pill {
+button,.card,.pill--mult,.dock__btn,.chip-btn,.room-card,.mode-card,.seat,.co-suit,.hist-replay,.ghost,.pill {
   touch-action:manipulation
 }
 .dock {
@@ -281,9 +281,9 @@ button,.card,.pill--mult,.dock__btn,.qc-btn,.chip-btn,.room-card,.mode-card,.sea
 .room-card {
   position:relative;
   display:grid;
-  grid-template-columns:auto 1fr;
+  grid-template-columns:auto minmax(0,1fr) auto;
   grid-template-rows:auto auto auto;
-  grid-template-areas:"icon name" "icon desc" "icon gate";
+  grid-template-areas:"icon name go" "icon desc go" "icon gate go";
   column-gap:11px;
   row-gap:2px;
   align-items:center;

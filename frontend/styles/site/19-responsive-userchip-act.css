@@ -41,22 +41,6 @@
   }
 }
 @media(max-width:380px) {
-  .quick-chat{
-    flex-wrap:nowrap;
-    overflow-x:auto;
-    justify-content:flex-start;
-    gap:3px;
-    padding-bottom:2px
-  }
-  .quick-chat::-webkit-scrollbar{
-    height:0
-  }
-  .qc-btn{
-    flex:0 0 auto;
-    font-size:9.5px;
-    padding:3px 6px;
-    min-height:26px
-  }
   .chat-box{
     min-width:96px
   }
@@ -88,18 +72,6 @@
   }
 }
 @media(max-height:740px)and (orientation:portrait) {
-  .quick-chat{
-    flex-wrap:nowrap;
-    overflow-x:auto;
-    justify-content:flex-start;
-    gap:3px
-  }
-  .quick-chat::-webkit-scrollbar{
-    height:0
-  }
-  .qc-btn{
-    flex:0 0 auto
-  }
   .chat-log{
     max-height:16px
   }
@@ -267,21 +239,6 @@
     padding:2px 6px;
     font-size:11px
   }
-  .quick-chat{
-    flex-wrap:nowrap;
-    overflow-x:auto;
-    justify-content:flex-start;
-    gap:3px
-  }
-  .quick-chat::-webkit-scrollbar{
-    height:0
-  }
-  .qc-btn{
-    flex:0 0 auto;
-    min-height:24px;
-    font-size:9px;
-    padding:2px 6px
-  }
   .hand{
     min-height:62px;
     padding:8px 8px 0
@@ -324,11 +281,6 @@
   .myinfo{
     flex-wrap:nowrap;
     align-items:center
-  }
-  .quick-chat{
-    flex:1 1 auto;
-    flex-basis:auto;
-    min-width:0
   }
   .chat-box{
     flex:0 0 auto

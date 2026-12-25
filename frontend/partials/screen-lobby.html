@@ -6,14 +6,22 @@
           <span class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="4" y="9" width="21" height="28" rx="5" fill="#FFD3BF" stroke="#28231B" stroke-width="1.8" transform="rotate(-9 14.5 23)"/><rect x="14" y="6" width="21" height="28" rx="5" fill="#FFFDF7" stroke="#28231B" stroke-width="1.8" transform="rotate(6 24.5 20)"/><path d="M25 15.5c1.5 1.6 3.3 2.8 3.3 4.6 0 1-.8 1.8-1.8 1.8-.5 0-1-.2-1.4-.6.1.9.4 1.6 1 2.3h-2.2c.6-.7.9-1.4 1-2.3-.4.4-.9.6-1.4.6-1 0-1.8-.8-1.8-1.8 0-1.8 1.8-3 3.3-4.6z" fill="#FF7A59"/><circle cx="9" cy="11" r="3.2" fill="#FFE6A6" stroke="#28231B" stroke-width="1.6"/></svg></span><span><span class="brand-name">纸间俱乐部</span><span class="brand-sub" style="display:block">PAPER CLUB · 联机对战</span></span></span>
           <div class="top-actions">
             <span class="top-live" title="当前在线人数（每 30 秒刷新）"><span class="dot"></span>在线 <b id="topOnline">…</b></span>
-            <button class="btn btn-ghost btn-sm" type="button" id="btn-history">牌局</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="btnFriendsTop">好友<span class="nbadge" id="friendsBadge" hidden></span></button>
             <button class="btn btn-ghost btn-sm" type="button" id="topRankBtn">排行</button>
             <button class="btn btn-ghost btn-sm" type="button" id="btnAnnouncements">公告<span class="nbadge" id="annBadge" hidden></span></button>
+            <button class="btn btn-ghost btn-sm" type="button" id="checkinBtn" title="连签 1~7 天，奖励逐日加码">每日签到</button>
             <span class="beans-chip" id="beansChip"><span class="coin">豆</span><span id="beansNum">0</span></span>
-            <span class="user-chip" id="userChip"><span class="avatar" id="userAvatar">游</span><span id="userName">游客</span></span>
+            <div class="user-drawer" id="userDrawer">
+              <span class="user-chip" id="userChip"><span class="avatar" id="userAvatar">游</span><span id="userName">游客</span></span>
+              <div class="user-menu" id="user-menu" role="menu" hidden>
+                <button class="user-menu__item" type="button" id="user-rename" role="menuitem">修改昵称</button>
+                <div class="user-menu__sep" aria-hidden="true"></div>
+                <button class="user-menu__item" type="button" id="btnFriendsTop" role="menuitem">好友<span class="nbadge" id="friendsBadge" hidden></span></button>
+                <button class="user-menu__item" type="button" id="btn-history" role="menuitem">牌局</button>
+                <div class="user-menu__sep" aria-hidden="true"></div>
+                <button class="user-menu__item user-menu__item--danger" type="button" id="logoutBtn" role="menuitem" style="display:none">退出</button>
+              </div>
+            </div>
             <button class="btn btn-gold btn-sm" id="loginBtn" type="button">登录 / 注册</button>
-            <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button" style="display:none">退出</button>
           </div>
         </div>
       </header>
@@ -25,14 +33,12 @@
             <span class="hero-eyebrow"><span class="dot"></span>今日宜开局 · 大厅正热闹</span>
             <div class="hero-feats"><span>叫地主</span><span>抢地主</span><span>加倍</span><span>欢乐豆结算</span></div>
             <h1 class="hero-title">把一局好牌，<br>夹进<em>今天。</em></h1>
-            <p class="hero-lead">扑克、棋类、小游戏，装订在同一本册子里。真人同桌、随开随打，不用先注册填表——先逛大厅、看场次，点开局时再登录，新账号还送欢乐豆。</p>
-            <div class="hero-cta">
-              <button class="btn btn-gold btn-match" id="quickMatchBtn" type="button">
-                <span><span class="main" id="matchBtnMain">初级场 · 立即匹配</span><span class="sub" id="matchBtnSub">平均 3 秒找到对手</span></span>
-              </button>
-              <button class="btn btn-ghost" id="modeCustomBtn" type="button">开房间邀好友</button>
+            <p class="hero-lead">斗地主排位、好友自建房，还有棋牌与休闲小游戏。<br />挑个喜欢的玩法坐下，开局时再登录也不迟。</p>
+            <div class="hero-perks" aria-label="开局福利">
+              <span>新用户送 3,000 豆</span>
+              <span>每日签到领豆</span>
+              <span>低于 1000 豆自动救济</span>
             </div>
-            <p class="hero-note">新用户注册即送 <b>3,000 欢乐豆</b> · 每日签到 1000 起 · <b>所有玩法都能赚豆</b>（人机每天上限 10 万）· 输光了有救济金</p>
           </div>
 
           <!-- 首屏右侧「牌桌」：扇形手牌 + 桌面光斑 + 两条动态角标。
@@ -48,118 +54,37 @@
               <div class="pcard c4 red"><span class="card__corner">A<i>♦</i></span><span class="card__center">♦</span><span class="card__corner card__corner--br">A<i>♦</i></span></div>
               <div class="pcard joker"><span class="card__corner">大</span><span class="card__center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 8.5l3.6 3L12 5l5.4 6.5 3.6-3-1.6 9H4.6z"/><path d="M6 20.5h12"/></svg></span><span class="card__corner card__corner--br">大</span></div>
             </div>
-            <div class="fan-chip tl"><span class="mini-av" style="background:#eecf8a">王</span><span><b>王炸预备役</b><br><span class="chip-sub" id="fanActLine">刚刚打出一个炸弹</span></span></div>
-            <div class="fan-chip br"><span class="timer-ring" id="fanRing">12</span><span><b id="fanTurnName">地主回合</b><br>思考中 · 剩余 <span id="fanSecs">12</span> 秒</span></div>
           </div>
         </div>
       </div>
 
-      <!-- Stats -->
-      <div class="stats-bar">
-        <div class="stat" role="listitem"><div class="num" id="statOnline">—</div><div class="lab">当前在线玩家</div></div>
-        <div class="stat" role="listitem"><div class="num">9</div><div class="lab">休闲 & 棋牌玩法</div></div>
-        <div class="stat" role="listitem"><div class="num">24h</div><div class="lab">全天候匹配</div></div>
-      </div>
-
-      <!-- 场次选择 -->
+      <!-- 棋牌对战：斗地主（排位 / 自建房）/ 掼蛋 / 四川麻将 -->
       <div class="wrap">
-        <div class="section-title">选择场次</div>
-        <div class="room-grid" id="room-grid"></div>
-        <div class="room-tip" id="room-tip"></div>
-      </div>
-
-      <!-- 游戏入口 -->
-      <div class="wrap">
-        <div class="section-title">休闲小游戏</div>
-        <div class="mode-cards mode-cards--casual">
-          <button class="mode-card mode-card--casual" id="card-24">
-            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M8 9.5h1.6M8 14.5h1.6M14.4 9.5H16M14.4 14.5H16"/><path d="M10.2 9.5l3.6 5M13.8 9.5l-3.6 5"/></svg></span>
-            <span class="mode-card__body">
-              <span class="mode-card__title">24 点</span>
-              <span class="mode-card__desc">四张牌加减乘除凑出 24<br />练脑速算，连胜不停手</span>
-            </span>
-            <span class="mode-card__go" aria-hidden="true">›</span>
-            <span class="mode-card__tag">单人 / 联机</span>
-          </button>
-        </div>
-
-        <div class="section-title">棋类对弈</div>
-        <div class="mode-cards mode-cards--casual mode-cards--board">
-          <button class="mode-card mode-card--casual" id="card-gomoku">
-            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9 3.5v17M15 3.5v17M3.5 9h17M3.5 15h17"/><circle cx="9" cy="9" r="2.1" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="2.1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="2.1" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="2.1"/></svg></span>
-            <span class="mode-card__body">
-              <span class="mode-card__title">五子棋</span>
-              <span class="mode-card__desc">15×15 棋盘，横竖斜先连五子<br />黑先白后，一手定胜负</span>
-            </span>
-            <span class="mode-card__go" aria-hidden="true">›</span>
-            <span class="mode-card__tag">联机 / 人机</span>
-          </button>
-          <button class="mode-card mode-card--casual" id="card-xiangqi">
-            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.4"/><path d="M12 8.6v6.8M8.6 12h6.8"/></svg></span>
-            <span class="mode-card__body">
-              <span class="mode-card__title">中国象棋</span>
-              <span class="mode-card__desc">车马炮卒，将士象仕齐备<br />将死或困毙对方取胜</span>
-            </span>
-            <span class="mode-card__go" aria-hidden="true">›</span>
-            <span class="mode-card__tag">联机 / 人机</span>
-          </button>
-          <button class="mode-card mode-card--casual" id="card-banqi">
-            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M8 6v12M16 6v12M3.5 12h17"/><path d="M11 10.5l2 1.5-2 1.5z" fill="currentColor" stroke="none"/></svg></span>
-            <span class="mode-card__body">
-              <span class="mode-card__title">象棋 · 翻棋</span>
-              <span class="mode-card__desc">半盘 32 格全部扣着，先翻定色<br />翻子或走一格，大吃小，兵可吃帅</span>
-            </span>
-            <span class="mode-card__go" aria-hidden="true">›</span>
-            <span class="mode-card__tag">联机 / 人机</span>
-          </button>
-          <button class="mode-card mode-card--casual" id="card-junqi-std">
-            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 21V3.5"/><path d="M6.5 4h10.8l-2.4 4 2.4 4H6.5z"/><circle cx="6.5" cy="21" r="1.2" fill="currentColor" stroke="none"/></svg></span>
-            <span class="mode-card__body">
-              <span class="mode-card__title">军棋 · 经典</span>
-              <span class="mode-card__desc">铁路飞兵 · 炸弹同归<br />挖雷夺旗，方为真将才</span>
-            </span>
-            <span class="mode-card__go" aria-hidden="true">›</span>
-            <span class="mode-card__tag">联机 / 人机</span>
-          </button>
-          <button class="mode-card mode-card--casual" id="card-junqi">
-            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11a2 2 0 0 1-2 2H8l-4 4V5z"/><path d="M12 8v5M9.5 10.5h5"/></svg></span>
-            <span class="mode-card__body">
-              <span class="mode-card__title">军棋 · 暗棋（翻棋）</span>
-              <span class="mode-card__desc">司令到工兵，翻棋博弈<br />炸弹同归于尽，夺旗者胜</span>
-            </span>
-            <span class="mode-card__go" aria-hidden="true">›</span>
-            <span class="mode-card__tag">联机 / 人机</span>
-          </button>
-          <button class="mode-card mode-card--casual" id="card-go">
-            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="2.4" fill="currentColor" stroke="none"/><circle cx="17" cy="17" r="2.4" stroke="currentColor"/><circle cx="16" cy="7" r="2.4" stroke="currentColor"/><circle cx="7" cy="16" r="2.4" fill="currentColor" stroke="none"/></svg></span>
-            <span class="mode-card__body">
-              <span class="mode-card__title">围棋</span>
-              <span class="mode-card__desc">9 / 13 / 19 路，中国规则数子<br />黑白之间，方寸乾坤</span>
-            </span>
-            <span class="mode-card__go" aria-hidden="true">›</span>
-            <span class="mode-card__tag">联机 / 人机</span>
-          </button>
-          <button class="mode-card mode-card--casual" id="card-chess">
-            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h8M9 17h6"/><path d="M10 17c0-3-2.4-4-2.4-6.6C7.6 7.6 9.6 6 12 6s4.4 1.6 4.4 4.4C16.4 13 14 14 14 17"/><path d="M12 6V3.6M10.4 4.8h3.2"/></svg></span>
-            <span class="mode-card__body">
-              <span class="mode-card__title">国际象棋</span>
-              <span class="mode-card__desc">王车易位、吃过路兵、兵升变<br />将死对方王者称雄</span>
-            </span>
-            <span class="mode-card__go" aria-hidden="true">›</span>
-            <span class="mode-card__tag">联机 / 人机</span>
-          </button>
-        </div>
-
-
-  <!-- ===== More games ===== -->
-
         <div class="section-title">棋牌对战</div>
         <div class="mode-cards mode-cards--casual">
+          <button class="mode-card mode-card--casual" id="card-ddz" type="button">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c3 3 6 5.4 6 8.6a3.2 3.2 0 0 1-5.2 2.5c.2 1.8.9 3.3 2.1 4.4h-5.8c1.2-1.1 1.9-2.6 2.1-4.4A3.2 3.2 0 0 1 6 12.1c0-3.2 3-5.6 6-8.6z"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">斗地主·排位</span>
+              <span class="mode-card__desc">选场次即刻匹配真人<br />叫分抢地主，欢乐豆结算</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机排位</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-ddz-custom" type="button">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5.5h4V20"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">斗地主·自建房</span>
+              <span class="mode-card__desc">建房或输房间码，喊好友同桌<br />规则自由定，人数由你选</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">好友同房</span>
+          </button>
           <button class="mode-card mode-card--casual" id="card-guandan">
             <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="8.6" height="11.6" rx="1.6"/><rect x="10.4" y="4.6" width="8.6" height="11.6" rx="1.6"/><path d="M5.4 10h3.6M5.4 12.6h3.6M13 8h3.4M13 10.4h3.4M13 12.8h2.2"/></svg></span>
             <span class="mode-card__body">
               <span class="mode-card__title">掼蛋</span>
-              <span class="mode-card__desc">两副牌 4 人 2 队，对家搭档<br />从 2 打到 A · 进贡还贡 · 逢人配</span>
+              <span class="mode-card__desc">两副牌，四人组队打配合<br />从 2 打到 A，进贡还贡逢人配</span>
             </span>
             <span class="mode-card__go" aria-hidden="true">›</span>
             <span class="mode-card__tag">联机 / 人机 · 4 人</span>
@@ -168,52 +93,106 @@
             <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="7" height="14" rx="1.5"/><rect x="13" y="6.5" width="7" height="14" rx="1.5"/><path d="M7.5 7v7M6.2 8.8h2.6M7.5 14h.01"/><path d="M16.5 10v7M15.6 11.6l1.8-1.6 1.8 1.6"/></svg></span>
             <span class="mode-card__body">
               <span class="mode-card__title">四川麻将</span>
-              <span class="mode-card__desc">血战到底 · 定缺缺一色<br />碰杠无吃，胡到三家为止 · 输赢欢乐豆</span>
+              <span class="mode-card__desc">定缺一门，血战到底<br />碰杠无吃，胡到三家才收手</span>
             </span>
             <span class="mode-card__go" aria-hidden="true">›</span>
             <span class="mode-card__tag">联机 / 人机 · 2~4</span>
           </button>
         </div>
+      </div>
 
-        <div class="section-title">掷骰休闲</div>
+      <!-- 游戏入口 -->
+      <div class="wrap">
+        <div class="section-title">棋类对弈</div>
+        <div class="mode-cards mode-cards--casual mode-cards--board">
+          <button class="mode-card mode-card--casual" id="card-gomoku">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9 3.5v17M15 3.5v17M3.5 9h17M3.5 15h17"/><circle cx="9" cy="9" r="2.1" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="2.1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="2.1" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="2.1"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">五子棋</span>
+              <span class="mode-card__desc">十五路棋盘，黑白轮流落子<br />横竖斜先连成五子即胜</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-xiangqi">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.4"/><path d="M12 8.6v6.8M8.6 12h6.8"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">中国象棋</span>
+              <span class="mode-card__desc">车马炮纵横，士相守帅帐<br />将死或困毙对手拿下此局</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-banqi">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M8 6v12M16 6v12M3.5 12h17"/><path d="M11 10.5l2 1.5-2 1.5z" fill="currentColor" stroke="none"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">象棋 · 翻棋</span>
+              <span class="mode-card__desc">棋子暗扣，翻开才见阵营<br />大吃小、兵可吃帅，吃光获胜</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-go">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="2.4" fill="currentColor" stroke="none"/><circle cx="17" cy="17" r="2.4" stroke="currentColor"/><circle cx="16" cy="7" r="2.4" stroke="currentColor"/><circle cx="7" cy="16" r="2.4" fill="currentColor" stroke="none"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">围棋</span>
+              <span class="mode-card__desc">九路到十九路，棋盘任选<br />中国规则数子，围得多者胜</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-chess">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h8M9 17h6"/><path d="M10 17c0-3-2.4-4-2.4-6.6C7.6 7.6 9.6 6 12 6s4.4 1.6 4.4 4.4C16.4 13 14 14 14 17"/><path d="M12 6V3.6M10.4 4.8h3.2"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">国际象棋</span>
+              <span class="mode-card__desc">王车易位、吃过路兵、升变<br />步步紧逼，将死对方国王</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-junqi-std">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 21V3.5"/><path d="M6.5 4h10.8l-2.4 4 2.4 4H6.5z"/><circle cx="6.5" cy="21" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">军棋 · 经典</span>
+              <span class="mode-card__desc">铁路飞兵，炸弹同归于尽<br />挖雷夺旗，保存主力者胜</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+          <button class="mode-card mode-card--casual" id="card-junqi">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11a2 2 0 0 1-2 2H8l-4 4V5z"/><path d="M12 8v5M9.5 10.5h5"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">军棋 · 暗棋（翻棋）</span>
+              <span class="mode-card__desc">司令到工兵，暗翻定身份<br />炸弹同归于尽，夺旗者胜</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">联机 / 人机</span>
+          </button>
+        </div>
+
+        <div class="section-title">休闲小游戏</div>
         <div class="mode-cards mode-cards--casual">
+          <button class="mode-card mode-card--casual" id="card-24">
+            <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M8 9.5h1.6M8 14.5h1.6M14.4 9.5H16M14.4 14.5H16"/><path d="M10.2 9.5l3.6 5M13.8 9.5l-3.6 5"/></svg></span>
+            <span class="mode-card__body">
+              <span class="mode-card__title">24 点</span>
+              <span class="mode-card__desc">四张牌加减乘除，凑出 24<br />限时抢答，连胜越算越快</span>
+            </span>
+            <span class="mode-card__go" aria-hidden="true">›</span>
+            <span class="mode-card__tag">单人 / 联机</span>
+          </button>
           <button class="mode-card mode-card--casual" id="card-fly">
             <span class="mode-card__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5 3 11l1.5-1.5L10 10l4-4.5c.6-.6 1.8-.8 2.4-.2.6.6.4 1.8-.2 2.4L11.8 12l.5 5.5L10.8 19l-2.3-7.5"/><circle cx="6" cy="6" r="1.6"/><circle cx="18" cy="18" r="1.6"/><circle cx="18" cy="6" r="1.2"/><circle cx="6" cy="18" r="1.2"/></svg></span>
             <span class="mode-card__body">
               <span class="mode-card__title">飞行棋</span>
-              <span class="mode-card__desc">掷 6 起飞，同色连跳<br />撞机回家，四机齐达终点者胜</span>
+              <span class="mode-card__desc">掷出 6 点起飞，同色跳格<br />撞机回营，四机先到终点胜</span>
             </span>
             <span class="mode-card__go" aria-hidden="true">›</span>
             <span class="mode-card__tag">联机 / 人机 · 2~4</span>
           </button>
         </div>
-
-        <!-- 排行 + 签到 -->
-        <div class="section-title">排行榜 & 签到</div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
-          <button class="mode-card" style="min-width:140px;flex:1" id="rankCardBtn">
-            <span class="mode-card__body"><span class="mode-card__title">🏆 排行榜</span><span class="mode-card__desc">查看欢乐豆排行</span></span>
-          </button>
-          <button class="mode-card" style="min-width:140px;flex:1" id="checkinBtn">
-            <span class="mode-card__body"><span class="mode-card__title">📅 每日签到</span><span class="mode-card__desc" id="checkinDesc">连签 1~7 天，奖励逐日加码</span></span>
-          </button>
-          <button class="mode-card" style="min-width:140px;flex:1" id="btn-claim">
-            <span class="mode-card__body"><span class="mode-card__title">💊 破产救济</span><span class="mode-card__desc">每日 3 次救济金</span></span>
-          </button>
-        </div>
         </div>
 
-  <!-- ===== Steps ===== -->
-  <section class="block" style="padding-bottom:6px">
-    <div class="sec-head">
-      <div><h2>第一次来？三步开局</h2></div>
-    </div>
-    <div class="steps">
-      <div class="step"><div class="no">STEP 01</div><h3>选一个场次</h3><p>按你的欢乐豆余额挑场：新手去初级场，豆多想刺激就去高级场，拿不准就先从初级场开始。</p></div>
-      <div class="step"><div class="no">STEP 02</div><h3>点开局时再登录</h3><p>大厅可以随便逛，只有真正开局才需要账号。注册只要用户名和密码，还送 3,000 豆。</p></div>
-      <div class="step"><div class="no">STEP 03</div><h3>匹配开打</h3><p>系统按场次和水平秒配两位真人对手，叫分抢地主，一局大约 3 分钟。</p></div>
-    </div>
-  </section>
   <!-- ===== 页脚：品牌归属与用户协议入口 ===== -->
   <div class="pc-foot">
     <div class="pc-foot__inner">

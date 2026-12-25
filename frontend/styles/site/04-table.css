@@ -605,32 +605,6 @@
   font-size:16px;
   border-radius:9px
 }
-.quick-chat {
-  display:flex;
-  gap:4px;
-  flex-wrap:wrap;
-  flex-basis:100%;
-  justify-content:flex-end
-}
-.qc-btn {
-  font-size:10px;
-  padding:3px 8px;
-  border-radius:999px;
-  min-height:30px;
-  min-width:44px;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  background:#ffffff1f;
-  color:#d8ecda;
-  border:1px solid rgba(255,255,255,.2)
-}
-@media(hover:hover) {
-  .qc-btn:hover{
-    color:#fff;
-    border-color:#ffe8b480
-  }
-}
 .btn-ming {
   color:#fff;
   border-color:#ffb08a;

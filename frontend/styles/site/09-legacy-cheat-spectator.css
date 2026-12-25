@@ -119,7 +119,7 @@
   text-decoration:underline;
   cursor:pointer
 }
-body.is-spectator .actions,body.is-spectator #phase-actions,body.is-spectator #btn-ming,body.is-spectator #btn-trustee,body.is-spectator #btn-start,body.is-spectator #btn-again,body.is-spectator .quick-chat,body.is-spectator #counter{
+body.is-spectator .actions,body.is-spectator #phase-actions,body.is-spectator #btn-ming,body.is-spectator #btn-trustee,body.is-spectator #btn-start,body.is-spectator #btn-again,body.is-spectator #counter{
   display:none!important
 }
 body.is-spectator .hand .card{

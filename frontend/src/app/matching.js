@@ -57,7 +57,8 @@ export function renderLobbyRooms() {
       <span class="room-card__icon">${ROOM_ICONS[e.id] || ICONS.coin}</span>
       <span class="room-card__name">${escapeHtmlBasic(e.name)}</span>
       <span class="room-card__desc">${escapeHtmlBasic(e.desc)}</span>
-      <span class="room-card__gate">${e.minBeans > 0 ? `\u2265 ${formatBeans(e.minBeans)} \u8C46` : "\u514D\u8D39"}</span>`),
+      <span class="room-card__gate">${e.minBeans > 0 ? `\u2265 ${formatBeans(e.minBeans)} \u8C46` : "\u514D\u8D39"}</span>
+      <span class="mode-card__go" aria-hidden="true">\u203A</span>`),
       t.addEventListener("click", () => {
         ((roomState.roomType = e.id),
           storage.set("ddz_roomtype", e.id),
@@ -77,18 +78,19 @@ export function currentRoomType() {
 
 export function updateMatchButton() {
   let e = currentRoomType();
-  dom.matchBtnMain &&
-    (dom.matchBtnMain.textContent = `${e.name} \xB7 \u7ACB\u5373\u5339\u914D`);
+  dom.ddzMatchMain &&
+    (dom.ddzMatchMain.textContent = `${e.name} \xB7 \u7ACB\u5373\u5339\u914D`);
   let t = e.minBeans || 0,
     u = roomState.session ? (roomState.beans ?? 0) : GUEST_BEANS,
-    n = u < t;
-  (dom.matchBtnSub &&
-    (dom.matchBtnSub.textContent = n
+    n = u < t,
+    s = n
       ? `\u8FD8\u5DEE ${formatBeans(t - u)} \u8C46`
       : t > 0
         ? `\u9700 \u2265 ${formatBeans(t)} \u8C46\u5165\u573A`
-        : "\u5E73\u5747 3 \u79D2\u627E\u5230\u5BF9\u624B"),
-    dom.cardMatch && dom.cardMatch.classList.toggle("is-poor", n));
+        : "\u5E73\u5747 3 \u79D2\u627E\u5230\u5BF9\u624B";
+  dom.ddzMatchSub && (dom.ddzMatchSub.textContent = s);
+  dom.ddzMatchBtn && dom.ddzMatchBtn.classList.toggle("is-poor", n);
+  dom.ddzRoomPill && (dom.ddzRoomPill.textContent = e.name);
 }
 
 export function renderRoomTip() {

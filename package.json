@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Full-stack card & casual games site on Cloudflare Workers + Durable Objects + D1 (no ACE, no rate limits, no CAPTCHA).",
+  "license": "MIT",
   "scripts": {
     "build": "node scripts/build-frontend.mjs && node scripts/version-assets.mjs",
     "predev": "npm run build",

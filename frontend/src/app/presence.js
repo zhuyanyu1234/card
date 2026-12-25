@@ -29,11 +29,8 @@ export async function pingPresence() {
         signal: e.signal,
       })
     ).json();
-    if (typeof t.online == "number" && dom.onlinePill) {
+    if (typeof t.online == "number" && dom.onlinePill)
       dom.onlinePill.textContent = String(t.online);
-      let u = document.getElementById("statOnline");
-      u && (u.textContent = String(t.online));
-    }
   } catch {
   } finally {
     e.done();

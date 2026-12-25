@@ -4,7 +4,7 @@
 import { makeTimeoutSignal } from "./api.js";
 import { storage, dom } from "./dom-cache.js";
 import { escapeHtmlBasic } from "./table-render.js";
-import { displayName } from "./auth.js";
+import { displayName, defaultNickname } from "./auth.js";
 import { toast, roomState } from "./table-core.js";
 import { cancelMatchmaking, stopMatchmaking } from "./matching.js";
 import { setPickedGame } from "./events-lobby.js";
@@ -70,8 +70,7 @@ export function joinHallRoom(e, t) {
     t ||
     dom.hallJoinName.value.trim() ||
     displayName() ||
-    storage.get("ddz_name") ||
-    ""
+    defaultNickname()
   ).slice(0, 12);
   if (!u)
     return (
@@ -95,17 +94,14 @@ dom.hallBack.addEventListener("click", () => {
 dom.hallCreate.addEventListener("click", () => {
   (stopHallPolling(),
     setPickedGame(roomState.pickedGame),
-    !dom.name.value &&
-      roomState.session &&
-      (dom.name.value = displayName().slice(0, 12)),
+    !dom.name.value && (dom.name.value = defaultNickname().slice(0, 12)),
     showScreen("custom"));
 });
 
 dom.hallJoinBtn.addEventListener("click", () => {
   ((dom.hallJoinPanel.style.display =
     dom.hallJoinPanel.style.display === "none" ? "" : "none"),
-    dom.hallJoinName.value ||
-      (dom.hallJoinName.value = displayName() || storage.get("ddz_name") || ""),
+    dom.hallJoinName.value || (dom.hallJoinName.value = defaultNickname().slice(0, 12)),
     dom.hallJoinPanel.style.display !== "none" && dom.hallJoinRoom.focus());
 });
 

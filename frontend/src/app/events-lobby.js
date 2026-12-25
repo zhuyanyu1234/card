@@ -13,12 +13,11 @@ import {
   switchAuthTab,
   submitRename,
   displayName,
+  defaultNickname,
   submitAuth,
   logout,
   openRenameModal,
-  claimReliefBeans,
 } from "./auth.js";
-import { randomFloat } from "../core/utils.js";
 import { generateRoomCode } from "./identity.js";
 import { connectRoom } from "./room-connection.js";
 import { showScreen } from "./navigation.js";
@@ -46,11 +45,7 @@ dom.enter.addEventListener("click", () => {
     return toast(
       `${e.name}\u9700\u8981 ${formatBeans(e.minBeans)} \u6B22\u4E50\u8C46\uFF0C\u4F60\u53EA\u6709 ${formatBeans(t)}`,
     );
-  let u = (
-    dom.name.value.trim() ||
-    displayName() ||
-    `\u73A9\u5BB6${Math.floor(randomFloat() * 900 + 100)}`
-  ).slice(0, 12);
+  let u = (dom.name.value.trim() || defaultNickname()).slice(0, 12);
   dom.name.value = u;
   let n = dom.room.value.trim();
   if (
@@ -72,9 +67,21 @@ dom.random.addEventListener("click", () => {
   dom.room.value = generateRoomCode();
 });
 
-dom.cardCustom.addEventListener("click", () => {
+export function openCustomHall() {
   roomState.roomId || (stopMatchmaking(), showScreen("hall"));
-});
+}
+
+dom.cardDdzCustom &&
+  dom.cardDdzCustom.addEventListener("click", openCustomHall);
+
+dom.cardDdz &&
+  dom.cardDdz.addEventListener("click", () => {
+    showScreen("ddz");
+    let e = document.querySelector("#screen-ddz .ddz-stage");
+    e && (e.scrollTop = 0);
+  });
+
+dom.ddzBack && dom.ddzBack.addEventListener("click", () => showScreen("lobby"));
 
 dom.cuBack && dom.cuBack.addEventListener("click", () => showScreen("hall"));
 
@@ -85,7 +92,7 @@ dom.card24.addEventListener("click", () =>
 export function openOnlineCasual(e, t) {
   if (roomState.roomId) return;
   stopMatchmaking();
-  let u = displayName() || storage.get("ddz_name") || "";
+  let u = displayName() || defaultNickname();
   (showScreen("online"),
     openCasualRoom(e, {
       name: u,
@@ -111,13 +118,14 @@ dom.cardXiangqi &&
 dom.cardBanqi &&
   dom.cardBanqi.addEventListener("click", () => openOnlineCasual("banqi"));
 
-dom.cardJunqi &&
-  dom.cardJunqi.addEventListener("click", () => openOnlineCasual("junqi"));
+function showComingSoon() {
+  toast("\u5F00\u53D1\u4E2D\uFF0C\u656C\u8BF7\u671F\u5F85", "info");
+}
+
+dom.cardJunqi && dom.cardJunqi.addEventListener("click", showComingSoon);
 
 dom.cardJunqiStd &&
-  dom.cardJunqiStd.addEventListener("click", () =>
-    openOnlineCasual("junqi_std"),
-  );
+  dom.cardJunqiStd.addEventListener("click", showComingSoon);
 
 dom.cardGo &&
   dom.cardGo.addEventListener("click", () => openOnlineCasual("go"));
@@ -125,8 +133,7 @@ dom.cardGo &&
 dom.cardChess &&
   dom.cardChess.addEventListener("click", () => openOnlineCasual("chess"));
 
-dom.cardFly &&
-  dom.cardFly.addEventListener("click", () => openOnlineCasual("fly"));
+dom.cardFly && dom.cardFly.addEventListener("click", showComingSoon);
 
 dom.cardMahjong &&
   dom.cardMahjong.addEventListener("click", () => openOnlineCasual("mahjong"));
@@ -205,7 +212,7 @@ for (let e of dom.diffToggles)
     for (let t of dom.diffToggles) t.classList.toggle("active", t === e);
   });
 
-dom.cardMatch.addEventListener("click", () => {
+function startDdzMatch() {
   if (roomState.roomId) return;
   if (!roomState.session) {
     (toast(
@@ -221,7 +228,9 @@ dom.cardMatch.addEventListener("click", () => {
       `\u6B22\u4E50\u8C46\u4E0D\u8DB3\uFF1A${e.name}\u9700\u8981 ${formatBeans(e.minBeans)}\uFF0C\u4F60\u53EA\u6709 ${formatBeans(roomState.beans)}`,
     );
   (setPickedGame("ddz"), startMatchmaking());
-});
+}
+
+dom.ddzMatchBtn && dom.ddzMatchBtn.addEventListener("click", startDdzMatch);
 
 dom.cardGuandan &&
   dom.cardGuandan.addEventListener("click", () => {
@@ -256,34 +265,74 @@ dom.inputUser.addEventListener("keydown", (e) => {
   e.key === "Enter" && dom.inputPass.focus();
 });
 
-dom.btnLogout.addEventListener("click", logout);
-
 export var userChipEl = document.getElementById("userChip");
+
+function setUserMenu(open) {
+  dom.userMenu &&
+    ((dom.userMenu.hidden = !open),
+    dom.userMenu.classList.toggle("open", open),
+    userChipEl &&
+      userChipEl.setAttribute("aria-expanded", String(open)));
+}
+
+function closeUserMenu() {
+  setUserMenu(false);
+}
+
+dom.userDrawer &&
+  document.addEventListener("click", (e) => {
+    dom.userMenu &&
+      !dom.userMenu.hidden &&
+      (!dom.userDrawer.contains(e.target) ||
+        (e.target.closest &&
+          e.target.closest(".user-menu__item") &&
+          e.target.closest(".user-menu__item") !== dom.userRename)) &&
+      closeUserMenu();
+  });
+
+document.addEventListener("keydown", (e) => {
+  e.key === "Escape" && !dom.userMenu?.hidden && closeUserMenu();
+});
 
 userChipEl &&
   ((userChipEl.style.cursor = "pointer"),
-  userChipEl.addEventListener("click", () => openRenameModal()),
+  userChipEl.addEventListener("click", () =>
+    setUserMenu(dom.userMenu ? dom.userMenu.hidden : false),
+  ),
   userChipEl.addEventListener("keydown", (e) => {
     (e.key === "Enter" || e.key === " ") &&
-      (e.preventDefault(), openRenameModal());
+      (e.preventDefault(),
+      setUserMenu(dom.userMenu ? dom.userMenu.hidden : false));
   }),
   userChipEl.setAttribute("role", "button"),
-  userChipEl.setAttribute("tabindex", "0"));
+  userChipEl.setAttribute("tabindex", "0"),
+  userChipEl.setAttribute("aria-haspopup", "menu"),
+  userChipEl.setAttribute("aria-expanded", "false"),
+  userChipEl.setAttribute("aria-controls", "user-menu"));
+
+dom.userRename &&
+  dom.userRename.addEventListener("click", () => {
+    (closeUserMenu(), openRenameModal());
+  });
+
+dom.btnLogout.addEventListener("click", () => {
+  (closeUserMenu(), logout());
+});
 
 export var renameFormEl = document.getElementById("renameForm");
 
 renameFormEl && renameFormEl.addEventListener("submit", submitRename);
 
-dom.btnHistory.addEventListener("click", openHistory);
-
-dom.btnClaim.addEventListener("click", claimReliefBeans);
+dom.btnHistory.addEventListener("click", () => {
+  (closeUserMenu(), openHistory());
+});
 
 dom.btnSignin.addEventListener("click", function () {
   openCheckinModal();
 });
 
 document
-  .querySelectorAll("#topRankBtn, #rankCardBtn")
+  .querySelectorAll("#topRankBtn")
   .forEach((e) => e.addEventListener("click", () => openLeaderboard()));
 
 dom.lbClose?.addEventListener("click", () =>

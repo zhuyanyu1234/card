@@ -4,13 +4,13 @@
   --sp-up:30px;
   --sp-down:13px
 }
-#screen-24,#screen-spider,#screen-online {
+#screen-24,#screen-spider,#screen-online,#screen-ddz {
   display:none;
   flex-direction:column;
   position:relative;
   background:var(--bg)
 }
-#screen-24.active,#screen-spider.active,#screen-online.active {
+#screen-24.active,#screen-spider.active,#screen-online.active,#screen-ddz.active {
   display:flex
 }
 .casual-bar {

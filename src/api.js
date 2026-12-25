@@ -253,8 +253,20 @@ async function handleBeans(env, path, body, meta = {}) {
   const cm = clientMeta(body);
 
   if (path === "/beans/get") {
-    const rank = rankForBeans(user.beans);
-    return { beans: user.beans, stars: user.stars, rank, debt: 0 };
+    let beans = user.beans;
+    let relief = null;
+    // 欢乐豆不足 1000 时自动发放救济金（每日最多 3 次），随余额一并下发提示信息。
+    if (beans < 1000) {
+      const granted = await grantRelief(env, user, today, meta, cm, true);
+      if (granted && granted.granted) {
+        beans = granted.beans;
+        relief = { amount: granted.amount, left: granted.left };
+      } else {
+        relief = { exhausted: true, left: 0 };
+      }
+    }
+    const rank = rankForBeans(beans);
+    return { beans, stars: user.stars, rank, debt: 0, relief };
   }
 
   if (path === "/beans/signin/status") {
@@ -319,34 +331,45 @@ async function handleBeans(env, path, body, meta = {}) {
     if (user.beans >= 1000) {
       throw new HttpError(400, "欢乐豆不少于 1000 时不能领取救济金", "NOT_BROKE");
     }
-    const used = await env.DB.prepare("SELECT count FROM reliefs WHERE user_id = ? AND day = ?")
-      .bind(user.id, today)
-      .first();
-    const count = used ? used.count : 0;
-    if (count >= 3) throw new HttpError(429, "今日救济金已领完（每日 3 次）", "RELIEF_LIMIT");
-    const amount = 1000;
-    const next = count + 1;
-    await env.DB.batch([
-      env.DB.prepare(
-        "INSERT INTO reliefs (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT(user_id, day) DO UPDATE SET count = count + 1",
-      ).bind(user.id, today),
-      env.DB.prepare("UPDATE users SET beans = beans + ? WHERE id = ?").bind(amount, user.id),
-    ]);
-    const row = await env.DB.prepare("SELECT beans FROM users WHERE id = ?").bind(user.id).first();
-    const left = Math.max(0, 3 - next);
-    await recordEvent(env, {
-      ...meta,
-      ...cm,
-      kind: "beans.relief",
-      result: "ok",
-      actor_id: user.id,
-      actor_name: user.name,
-      meta: { amount, left, nth: next },
-    });
-    return { beans: row.beans, amount, left };
+    const r = await grantRelief(env, user, today, meta, cm);
+    if (!r || !r.granted) throw new HttpError(429, "今日救济金已领完（每日 3 次）", "RELIEF_LIMIT");
+    return { beans: r.beans, amount: r.amount, left: r.left };
   }
 
   throw new HttpError(404, "接口不存在", "NOTFOUND");
+}
+
+/**
+ * 破产救济：欢乐豆 < 1000 时发放 1000 豆，每日最多 3 次。
+ * 返回 null 表示无需救济；{ granted: false } 表示今日次数已用完。
+ */
+async function grantRelief(env, user, today, meta = {}, cm = {}, auto = false) {
+  if (Number(user.beans) >= 1000) return null;
+  const used = await env.DB.prepare("SELECT count FROM reliefs WHERE user_id = ? AND day = ?")
+    .bind(user.id, today)
+    .first();
+  const count = used ? used.count : 0;
+  if (count >= 3) return { granted: false, left: 0 };
+  const amount = 1000;
+  const next = count + 1;
+  await env.DB.batch([
+    env.DB.prepare(
+      "INSERT INTO reliefs (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT(user_id, day) DO UPDATE SET count = count + 1",
+    ).bind(user.id, today),
+    env.DB.prepare("UPDATE users SET beans = beans + ? WHERE id = ?").bind(amount, user.id),
+  ]);
+  const row = await env.DB.prepare("SELECT beans FROM users WHERE id = ?").bind(user.id).first();
+  const left = Math.max(0, 3 - next);
+  await recordEvent(env, {
+    ...meta,
+    ...cm,
+    kind: "beans.relief",
+    result: "ok",
+    actor_id: user.id,
+    actor_name: user.name,
+    meta: { amount, left, nth: next, ...(auto ? { auto: true } : {}) },
+  });
+  return { granted: true, amount, beans: row.beans, left };
 }
 
 async function handleLeaderboard(env, body) {

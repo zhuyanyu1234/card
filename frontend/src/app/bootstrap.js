@@ -5,12 +5,18 @@ import { formatBeans, toast, roomState } from "./table-core.js";
 import { storage, dom } from "./dom-cache.js";
 import { generateRoomCode, getDeviceId } from "./identity.js";
 import { beijingDayKey, renderDailyHand } from "./daily-hand.js";
-import { switchAuthTab, displayName } from "./auth.js";
+import {
+  switchAuthTab,
+  displayName,
+  defaultNickname,
+  renderAuthState,
+} from "./auth.js";
 import { loadLobbyRooms, cancelMatchmaking } from "./matching.js";
 import { restoreSession } from "./api.js";
 import {
   setPickedGame,
   openOnlineCasual,
+  openCustomHall,
   renderServerPicker,
 } from "./events-lobby.js";
 import {
@@ -30,10 +36,11 @@ globalThis.__ddzSetBeans = (e) => {
   typeof e != "number" ||
     !isFinite(e) ||
     ((roomState.beans = e),
-    dom.walletBeans && (dom.walletBeans.textContent = formatBeans(e)));
+    dom.walletBeans && (dom.walletBeans.textContent = formatBeans(e)),
+    renderAuthState());
 };
 
-dom.name.value = storage.get("ddz_name") || "";
+dom.name.value = defaultNickname().slice(0, 12);
 
 dom.room.value = generateRoomCode();
 
@@ -107,13 +114,13 @@ export var roomParam = urlParams.get("room");
 
 if (!urlParams.get("online") && roomParam) {
   dom.room.value = roomParam.slice(0, 24);
-  let e = (displayName() || storage.get("ddz_name") || "").trim();
+  let e = (displayName() || defaultNickname()).trim();
   e && /^[A-Za-z0-9_-]{1,24}$/.test(roomParam)
     ? ((dom.name.value = e.slice(0, 12)),
       storage.set("ddz_name", e),
       dom.enter.click())
     : (urlParams.get("mode") === "pdk" && setPickedGame("pdk"),
-      dom.cardCustom.click(),
+      openCustomHall(),
       !dom.name.value &&
         roomState.session &&
         (dom.name.value = displayName().slice(0, 12)),

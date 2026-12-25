@@ -1,5 +1,5 @@
 /**
- * 牌桌与房间事件绑定：开始/出牌/过牌/提示/清空/明牌/托管/再来一局/退出/邀请链接/聊天/快捷语/静音/记牌器/键盘快捷键。
+ * 牌桌与房间事件绑定：开始/出牌/过牌/提示/清空/明牌/托管/再来一局/退出/邀请链接/聊天/静音/记牌器/键盘快捷键。
  */
 import { storage, dom, SCREENS } from "./dom-cache.js";
 import { toast, roomState } from "./table-core.js";
@@ -164,24 +164,6 @@ dom.chatInput.addEventListener("keydown", (e) => {
     (t && sendRoom({ t: "chat", text: t }), (dom.chatInput.value = ""));
   }
 });
-
-export var QUICK_CHAT_TEXTS = [
-  "\u5FEB\u70B9\u5427\uFF0C\u6211\u7B49\u5230\u82B1\u513F\u90FD\u8C22\u4E86",
-  "\u5927\u5BB6\u7684\u724C\u6253\u5F97\u90FD\u4E0D\u9519",
-  "\u4E0D\u8981\u8D70\uFF0C\u51B3\u6218\u5230\u5929\u4EAE\uFF01",
-  "\u624B\u4E0B\u7559\u60C5 \u{1F64F}",
-  "\u53C8\u88AB\u6253\u70B8\u4E86 \u{1F643}",
-  "\u4F60\u7684\u724C\u6253\u5F97\u592A\u597D\u4E86",
-];
-
-for (let e of QUICK_CHAT_TEXTS) {
-  let t = document.createElement("button");
-  ((t.className = "qc-btn"),
-    (t.type = "button"),
-    (t.textContent = e),
-    t.addEventListener("click", () => sendRoom({ t: "chat", text: e })),
-    dom.quick.appendChild(t));
-}
 
 export var ICON_ATTRS =
     'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"',

@@ -1,17 +1,6 @@
 /**
- * 休闲玩法元数据：名称/简介/分组与快捷表情文案。
+ * 休闲玩法元数据：名称/简介/分组。
  */
-export var EMOTE_TEXTS = [
-  "\u{1F44F} \u597D\u5FEB\uFF01",
-  "\u{1F914} \u8BA9\u6211\u60F3\u60F3",
-  "\u{1F605} \u624B\u6ED1\u4E86",
-  "\u{1F525} \u5C31\u5DEE\u4E00\u6B65",
-  "\u{1F60E} \u7A33\u4E86",
-  "\u{1F648} \u592A\u96BE\u4E86",
-  "\u{1F44D} \u5389\u5BB3",
-  "\u23F3 \u50AC\u4E00\u50AC",
-];
-
 export var CASUAL_GAME_NAMES = Object.assign(
   /* @__PURE__ */ Object.create(null),
   {
