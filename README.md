@@ -3,7 +3,7 @@
 一个可在 Cloudflare Workers 上运行的全栈项目：功能与页面结构复刻自 `card.ffobb.top`，前端视觉已重做为自有主题
 「纸间俱乐部 · PAPER CLUB」（`frontend/styles/site/25-paperclub.css`：奶油纸底 + 墨棕文字 + 珊瑚主色 + 粉彩色块，
 牌面沿用原 `.card` 样式；当前站点域名为 `card.zhuyanyu.dpdns.org`），后端完全重写为 Worker + Durable Objects + D1。
-按要求不实现 ACE 反作弊、请求限速与人机验证；任务、成就、限时活动、观战以及 AI 托管均已从前后端移除。
+按要求不实现 ACE 反作弊与请求限速；任务、成就、限时活动、观战以及 AI 托管均已从前后端移除。站点入口使用基于 Cap 的启动加载面做人机验证（widget 脚本自托管于 `public/vendor/cap/`，令牌由 Worker 调用 `siteverify` 做服务端校验，未通过不加载 `/app.js`）。
 
 ## 快速开始（本地）
 
@@ -16,7 +16,8 @@ npm run build        # 仅构建前端：frontend/ → public/（app.js / style.
 
 `wrangler.jsonc` 里的 D1 绑定 `DB` 指向数据库 `card`（`database_id = 1a51a681-b5a2-4970-a202-c16fdedda2db`），
 本地 `npm run dev`（`wrangler dev --local --port 8899`）默认只读写 `.wrangler/state` 下的本地 D1，不会触碰线上数据。
-首次请求会自动执行幂等建表 DDL（`src/db.js`），也可以先显式跑迁移 `npm run db:migrate:local`。注册 / 登录不需要验证码。
+首次请求会自动执行幂等建表 DDL（`src/db.js`），也可以先显式跑迁移 `npm run db:migrate:local`。注册 / 登录表单不单独要求验证码。
+站点入口默认先显示人机验证加载面；本地开发若未配置 `CAP_SECRET`，请在 `.dev.vars` 追加 `CAP_DEV_BYPASS=1`（仅在未配置 `CAP_SECRET` 时生效，线上不要设置），否则校验接口会按失败封闭处理。
 
 端到端冒烟脚本（需先启动本地 `npm run dev`）：
 
@@ -48,6 +49,7 @@ node scripts/cleanup-test-accounts.mjs --remote --apply   # 删除远程候选�
 npx wrangler login
 npm run db:migrate:remote   # 对线上 D1 应用 migrations/（0001_init.sql、0002_events_and_bans.sql）
 npx wrangler secret put ADMIN_KEY   # 线上管理员密钥（≥128 位随机量；本地同值写在 .dev.vars，勿提交）
+npx wrangler secret put CAP_SECRET  # Cap 站点 47be8fcbf1 的 secret（用于 /siteverify 服务端校验；未配置时入口会失败封闭）
 npm run deploy              # predeploy 自动构建前端（含 /admin 后台页），再发布 Worker 与 public/ 下的全部静态资源
 ```
 
@@ -72,10 +74,11 @@ npm run deploy              # predeploy 自动构建前端（含 /admin 后台�
   - `frontend/index.html` + `frontend/partials/*.html`：页面模板与 21 个 HTML 分片（原型页、弹窗、各 screen、结算浮层），构建时展开并注入内联主题。
   - 构建脚本 `scripts/build-frontend.mjs`：`npm run dev` / `npm run deploy` 前自动执行；日常改前端只需改 `frontend/`，勿直接改 `public/` 下三个产物。
   - 还原过程保持逻辑零改动：所有顶层短名（如 `En`/`ji`/`Vt`）已语义化，函数内部局部短名保留原压缩形态；并已通过旧/新产物同脚本交互对比与整页截图校验。
+- **人机验证启动门禁**：`frontend/partials/captcha-gate.html` + `frontend/styles/site/27-captcha-gate.css` + `frontend/src/gate.js`（独立打包为 `public/captcha-gate.js`）。页面初始只渲染全屏加载面，不加载 `app.js`；自托管 Cap widget（`public/vendor/cap/widget-0.1.69.js`，Apache-2.0）在加载面内解算挑战并实时显示百分比进度；令牌提交 `POST /api/captcha/verify`，Worker 使用 `CAP_SECRET` 调用 `https://cap.zhuyanyu.dpdns.org/47be8fcbf1/siteverify` 校验；通过后签发 24 小时 HMAC HttpOnly Cookie `pc_human_pass`，前端才动态插入 `/app.js` 启动应用；`/api/*` 与两个 WebSocket 路由同时校验该凭据（`/api/captcha/verify`、`/api/admin/*`、`/api/health` 例外）。校验实现见 `src/captcha.js`。
 - **前端页面与主题**：交互逻辑、DOM 标识与 `/vendor/*` 引擎资源沿用复刻版本；视觉由 `25-paperclub.css` 统一换成
   「纸间俱乐部」主题（品牌名 `纸间俱乐部 / PAPER CLUB`、首屏文案与牌扇、牌桌状态条在顶部、纸色棋盘与麻将桌、
   新 favicon 三件套），并移除了 Cloudflare 注入脚本、外部字体、ACE 触发入口、任务 / 成就 / 限时活动 / 观战相关
-  的 DOM 与逻辑，清理了已废弃的 CAPTCHA 验证码区域与重试、AI 托管按钮与协议分支、农场（`pve`）遗留 UI 分支。
+  的 DOM 与逻辑，清理了旧版 CAPTCHA 验证码区域与重试、AI 托管按钮与协议分支、农场（`pve`）遗留 UI 分支。
 - **账号**：注册（送 3000 欢乐豆）、登录、登出、会话恢复、改昵称；PBKDF2-SHA256 密码哈希，30 天会话。
 - **欢乐豆经济**：场次底分对齐欢乐斗地主量级（初级场底分 100 / 中级场 1000 / 高级场 1 万，癞子场 1000×0.25 系数；单注封顶 1 万 / 48 万 / 100 万，入场门槛 0 / 1 万 / 10 万豆），一局常见倍数下农民可赢数百到数千豆；每日签到（点击弹出 1~7 天连签浮窗：第 1 天 1,000、每天 +200、第 7 天起 2,200 封顶，断签重算；`POST /api/beans/signin/status` 查进度）、破产救济、排行榜（财富 / 段位 / 赛季）、对局结算写库。休闲玩法（24 点 / 棋类 / 麻将 / 飞行棋）为固定结算：赢家 +3,000，其余真人玩家平摊 -3,000（2 人各 -3,000、3 人各 -1,500、4 人各 -1,000），和棋与流局不结算，游客不结算，结算界面的 ±变动显示在玩家名称旁。
 - **用户协议**：登录弹窗与大厅页脚均有《用户协议》入口，弹窗说明游玩行为定义、禁止的作弊/外挂/刷豆行为、明确的禁止网络攻击条款（DDoS、扫描、注入、撞库、接口滥用等）及处置措施，以及网站归属、内容权利与责任说明。
@@ -94,7 +97,7 @@ npm run deploy              # predeploy 自动构建前端（含 /admin 后台�
   - 公告：列表（草稿 / 已发布 / 已过期）、搜索 / 状态筛选；新建 / 编辑（标题 2~80 字、正文 2~2000 字、草稿 / 发布、置顶、可选过期时间）与删除；保存 / 删除分别写 `admin.announcement.save` / `admin.announcement.delete` 事件。见 `docs/adr/0004-feedback-and-announcements.md`。
 - **业务事件记录（永久保留，只追加）**：
   - 表 `migrations/0002_events_and_bans.sql` 的 `events`：`ts/kind/result/reason/actor_id/actor_name/target_id/target_name/ip/ua/country/colo/ray_id/device_id/fp/meta`（索引 ts、kind+ts、actor、target、ip）。`users` 增加 `banned_until/ban_reason/banned_at`。
-  - 全量业务事件：认证（注册/登录/登出/改昵称/未授权拒绝/封禁拦截，登录失败内部区分 `NO_USER`/`BAD_PASS` 对外仍统一提示）、欢乐豆（签到/救济）、好友私聊（请求/通过/拒绝/删除/私聊/邀请）、匹配、牌桌房间与对局（进入/离开/断线/聊天/快捷语/添加人机/开局/每个出牌等动作/结算/再来一局）、休闲房（进入/离开/断线/准备/开局/动作/结算）、反馈提交（`feedback.submit`）、管理员操作（`admin.*`，含反馈处理与公告保存/删除）、接口异常（`api.error`，404/405/5xx）。不记逐张手牌点数明细（战绩与回放已有）。见 `docs/adr/0001-events-sync-d1-permanent-retention.md`。
+  - 全量业务事件：认证（注册/登录/登出/改昵称/未授权拒绝/封禁拦截，登录失败内部区分 `NO_USER`/`BAD_PASS` 对外仍统一提示）、人机验证（`captcha.verify`，仅记结果与错误码，不记令牌/密钥）、欢乐豆（签到/救济）、好友私聊（请求/通过/拒绝/删除/私聊/邀请）、匹配、牌桌房间与对局（进入/离开/断线/聊天/快捷语/添加人机/开局/每个出牌等动作/结算/再来一局）、休闲房（进入/离开/断线/准备/开局/动作/结算）、反馈提交（`feedback.submit`）、管理员操作（`admin.*`，含反馈处理与公告保存/删除）、接口异常（`api.error`，404/405/5xx）。不记逐张手牌点数明细（战绩与回放已有）。见 `docs/adr/0001-events-sync-d1-permanent-retention.md`。
   - 每条事件都由服务端写入：来源信息取 Cloudflare 边缘头（`CF-Connecting-IP`、UA、`CF-IPCountry`、`cf-ray`/`colo`）；前端每次 API 请求与 WS 加入自动附带 `dev`（设备号）与 `fp`（浏览器指纹哈希）。密码、会话 token 及其哈希永不落库，`meta` 按敏感键规则清洗。
   - 写入全部为同步 `await`（写失败仅 `console.error` 不阻断主流程）；不自动过期、不自动清理；不接 R2，备份靠后台「导出 CSV / JSONL」下载本地文件。术语见 `GLOSSARY.md`。
 
@@ -135,7 +138,7 @@ WebSocket `bot-move` 提交，由服务端做轮次与合法性权威校验。
 ### 明确未实现（按需求）
 
 - ACE 反作弊（服务端不产生作弊事件，前端已删除 ACE 触发入口与 overlay 逻辑）。
-- 请求限速、人机验证 CAPTCHA（`/api/captcha/*` 桩路由与前端验证码 DOM / 重试逻辑均已删除，注册 / 登录 / 开局直接通过）。
+- 请求限速（站点入口的人机验证启动门禁与服务端校验见上文；注册 / 登录接口本身不单独校验验证码）。
 - AI 托管（前端按钮与状态、后端 `ai` / `ai-test` / `aitrustee` 分支及相关样式均已删除；断线时的系统托管 `trustee` 保留）。
 - 任务与成就系统、限时活动、观战（前后端代码与接口均已移除）。
 
@@ -143,15 +146,17 @@ WebSocket `bot-move` 提交，由服务端做轮次与合法性权威校验。
 
 ```
 frontend/                    前端源码（唯一改动入口）
-  index.html                 页面模板（内联主题占位 + partials 引用）
-  partials/*.html            页面分片（原型页 / 弹窗 / 大厅 / 牌桌 / 休闲 / 结算）
+  index.html                 页面模板（内联主题占位 + partials 引用；不直接引用 app.js，由 captcha-gate 加载）
+  partials/*.html            页面分片（原型页 / 弹窗 / 大厅 / 牌桌 / 休闲 / 结算；captcha-gate.html 为启动加载面）
   admin/                     管理后台源码（index.html / admin.css / admin.js，构建为 public/admin/index.html 单文件）
-  styles/site/*.css          站点样式源（编号即层叠顺序，构建为 public/style.css；25-paperclub.css 为纸间主题层）
+  styles/site/*.css          站点样式源（编号即层叠顺序，构建为 public/style.css；25-paperclub.css 为纸间主题层，27-captcha-gate.css 为加载面）
   styles/theme/*.css         首页内联主题源（构建进 public/index.html 的 <style>）
   src/main.js                入口（按依赖顺序导入全部模块）
+  src/gate.js                启动门禁独立入口（构建为 public/captcha-gate.js）
   src/core|games|ui|legacy|app/*.js  58 个语义化 ES 模块
-public/                      静态产物与资源（app.js / style.css / index.html 由构建生成；favicon / local-fonts.css / *-worker.js / vendor/* 为静态资源）
-scripts/build-frontend.mjs   frontend/ → public/ 构建脚本（含 /admin 单文件产物）
+public/                      静态产物与资源（app.js / captcha-gate.js / style.css / index.html 由构建生成；favicon / local-fonts.css / *-worker.js / vendor/* 为静态资源）
+public/vendor/cap/           自托管 Cap widget 0.1.69（widget-0.1.69.js，Apache-2.0，含 LICENSE）
+scripts/build-frontend.mjs   frontend/ → public/ 构建脚本（含 /admin 单文件产物与启动门禁）
 scripts/smoke-admin.mjs     后台与事件记录端到端冒烟（只允许本机）
 scripts/smoke-*.mjs          端到端冒烟脚本（强制仅本机 BASE；公共守卫 scripts/_local-only.mjs）
 scripts/cleanup-test-accounts.mjs  测试账户清理工具（--local/--remote，默认预览，--apply 删除）
@@ -167,10 +172,11 @@ src/admin-auth.js            ADMIN_KEY 常量时间比较、管理会话 HMAC �
 src/admin-rules.js           后台规则纯函数（原因校验、封禁时长、改豆、临时密码、封禁文案）
 src/community.js             玩家侧反馈提交与公告列表接口
 src/community-rules.js       反馈 / 公告校验与展示字段纯函数
+src/captcha.js               Cap 令牌服务端校验、通过凭据 HMAC 签发/校验与 Cookie 门禁
 src/passwords.js             PBKDF2-SHA256 密码哈希（玩家与后台重置密码共用）
 migrations/0002_events_and_bans.sql  事件表与封禁字段
 migrations/0003_feedback_and_announcements.sql  反馈与公告表
-GLOSSARY.md / docs/adr/      领域术语表与架构决策记录（ADR 0001~0004）
+GLOSSARY.md / docs/adr/      领域术语表与架构决策记录（ADR 0001~0005）
 docs/agents/                 Agent skills 配置（domain 文档消费规则、triage 标签映射）
 src/snapshot.js              Durable Object 状态快照编解码与引擎恢复
 src/room.js                  RoomDO：棋牌房间 Durable Object
@@ -181,7 +187,7 @@ src/games/ddz.js             三人斗地主引擎（含癞子场）
 src/games/other.js           跑得快、四人斗地主、2V2、掼蛋引擎
 src/games/casual.js          24 点、五子棋、围棋、象棋、国象、飞行棋、翻棋、军棋经典
 src/games/mahjong.js         四川麻将血战到底
-test/                        Node 单元测试（牌型、癞子、2V2、掼蛋、24 点、快照恢复）
+test/                        Node 单元测试（牌型、癞子、2V2、掼蛋、24 点、快照恢复、人机验证）
 scripts/                     本地端到端冒烟脚本
 ```
 
@@ -192,6 +198,7 @@ scripts/                     本地端到端冒烟脚本
   客户端用 localStorage 中保存的 token 重连后自动取消。大厅内未重连的座位会在 20 秒（棋牌）/ 8 秒（休闲）后被清理，
   空房间的快照同时删除。快照不保存连接；24 点回合剩余时间与结算广播延迟按剩余时间重建，其余瞬时节奏（如机器人思考延迟）按当前规则重新调度。
 - 房间码允许自定，未做敏感词与防猜限制（不设限速是有意为之）。
+- 人机验证通过凭据为 24 小时有效的 HttpOnly Cookie（`pc_human_pass`）；每次整页加载都会重新运行加载面验证。未配置 `CAP_SECRET` 时入口与 `/api/*` 会失败封闭（本地 `.dev.vars` 可用 `CAP_DEV_BYPASS=1` 仅跳过服务端密钥校验）。
 - 棋类人机依赖浏览器 Worker 计算：浏览器不支持 module worker 或引擎 15 秒内未返回时，退回服务端规则级 `botMove()` 合法兜底着法（不是完整搜索）。
 - 机器人思考时间：棋牌房间约 0.62 秒；休闲玩法普通约 0.6~1.0 秒，24 点按难度约 1.8~6.3 秒；四人棋牌整局时间较长，冒烟脚本对四人局需放宽超时。
 

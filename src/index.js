@@ -1,6 +1,7 @@
 import { handleApi } from "./api.js";
 import { HttpError, errorResponse, json } from "./http.js";
 import { recordEvent, requestMeta } from "./events.js";
+import { isHumanVerified } from "./captcha.js";
 import { RoomDO } from "./room.js";
 import { CasualDO } from "./casual.js";
 
@@ -11,10 +12,16 @@ export default {
     const url = new URL(request.url);
     try {
       if (url.pathname.startsWith("/api/room/") && url.pathname.endsWith("/ws")) {
+        if (!(await isHumanVerified(request, env))) {
+          return json({ error: "请先完成人机验证", code: "CAP_REQUIRED" }, 403);
+        }
         const id = decodeURIComponent(url.pathname.split("/")[3] || "room");
         return env.ROOM.get(env.ROOM.idFromName(id)).fetch(request);
       }
       if (url.pathname.startsWith("/api/casual/") && url.pathname.endsWith("/ws")) {
+        if (!(await isHumanVerified(request, env))) {
+          return json({ error: "请先完成人机验证", code: "CAP_REQUIRED" }, 403);
+        }
         const id = decodeURIComponent(url.pathname.split("/")[3] || "casual");
         return env.CASUAL.get(env.CASUAL.idFromName(id)).fetch(request);
       }

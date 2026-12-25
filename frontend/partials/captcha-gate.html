@@ -1,0 +1,28 @@
+    <!-- ==================== 启动加载面 / 人机验证门禁 ====================
+         静态 HTML 先显示，不依赖 app.js；通过 Cap 验证 + 服务端校验后，
+         由 /captcha-gate.js 动态加载 /app.js 启动应用。 -->
+    <div class="pc-bootgate" id="captchaGate" role="dialog" aria-modal="true" aria-labelledby="captchaGateTitle" aria-busy="true"
+         data-cap-endpoint="https://cap.zhuyanyu.dpdns.org/47be8fcbf1/"
+         data-verify-url="/api/captcha/verify"
+         data-app-src="/app.js">
+      <div class="pc-bootgate__panel">
+        <span class="pc-bootgate__mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><rect x="4" y="9" width="21" height="28" rx="5" fill="#FFD3BF" stroke="#28231B" stroke-width="1.8" transform="rotate(-9 14.5 23)"/><rect x="14" y="6" width="21" height="28" rx="5" fill="#FFFDF7" stroke="#28231B" stroke-width="1.8" transform="rotate(6 24.5 20)"/><path d="M25 15.5c1.5 1.6 3.3 2.8 3.3 4.6 0 1-.8 1.8-1.8 1.8-.5 0-1-.2-1.4-.6.1.9.4 1.6 1 2.3h-2.2c.6-.7.9-1.4 1-2.3-.4.4-.9.6-1.4.6-1 0-1.8-.8-1.8-1.8 0-1.8 1.8-3 3.3-4.6z" fill="#FF7A59"/><circle cx="9" cy="11" r="3.2" fill="#FFE6A6" stroke="#28231B" stroke-width="1.6"/></svg>
+        </span>
+        <div class="pc-bootgate__brand"><b>纸间俱乐部</b><span>PAPER CLUB · 联机对战</span></div>
+        <h1 class="pc-bootgate__title" id="captchaGateTitle">正在准备牌桌</h1>
+        <p class="pc-bootgate__status" id="captchaGateStatus" aria-live="polite">正在连接人机验证服务…</p>
+        <div class="pc-bootgate__bar" id="captchaGateBar" role="progressbar" aria-label="人机验证进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="pc-bootgate__fill" id="captchaGateFill"></span>
+        </div>
+        <div class="pc-bootgate__meta">
+          <span class="pc-bootgate__percent" id="captchaGatePercent">0%</span>
+          <span class="pc-bootgate__hint">进入站点前需完成一次轻量人机验证</span>
+        </div>
+        <div class="pc-bootgate__error" id="captchaGateError" hidden>
+          <p class="pc-bootgate__errtext" id="captchaGateErrText"></p>
+          <button class="pc-bootgate__retry" id="captchaGateRetry" type="button">重试验证</button>
+        </div>
+        <noscript><p class="pc-bootgate__noscript">需要启用 JavaScript 才能完成人机验证并进入站点。</p></noscript>
+      </div>
+    </div>

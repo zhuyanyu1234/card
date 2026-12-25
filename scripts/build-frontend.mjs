@@ -3,6 +3,7 @@
  * 前端构建脚本：frontend/ 源码 → public/ 静态产物。
  *
  *   frontend/src/main.js            → public/app.js        （esbuild 打包为 IIFE 并压缩）
+ *   frontend/src/gate.js            → public/captcha-gate.js（启动门禁：人机验证通过后才加载 app.js）
  *   frontend/styles/site/*.css      → public/style.css     （按文件名顺序拼接 + 压缩）
  *   frontend/styles/theme/*.css     → public/index.html    （拼成内联 <style>）
  *   frontend/index.html + partials  → public/index.html    （展开 <!-- @include partials/xxx.html -->）
@@ -36,6 +37,17 @@ await build({
   minify: true,
   legalComments: "none",
   outfile: join(pub, "app.js"),
+  logLevel: "warning",
+});
+
+await build({
+  entryPoints: [join(frontend, "src", "gate.js")],
+  bundle: true,
+  format: "iife",
+  target: "es2020",
+  minify: true,
+  legalComments: "none",
+  outfile: join(pub, "captcha-gate.js"),
   logLevel: "warning",
 });
 
@@ -81,6 +93,7 @@ try {
 const kb = (n) => `${(n / 1024).toFixed(1)}KB`;
 console.log("build-frontend:");
 console.log(`  app.js     ${kb(readFileSync(join(pub, "app.js")).length)}`);
+console.log(`  gate.js    ${kb(readFileSync(join(pub, "captcha-gate.js")).length)}`);
 console.log(`  style.css  ${kb(readFileSync(join(pub, "style.css")).length)}`);
 console.log(`  index.html ${kb(readFileSync(join(pub, "index.html")).length)}`);
 if (adminBuiltSize) console.log(`  admin      ${kb(adminBuiltSize)}`);

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Full-stack card & casual games site on Cloudflare Workers + Durable Objects + D1 (no ACE, no rate limits, no CAPTCHA).",
+  "description": "Full-stack card & casual games site on Cloudflare Workers + Durable Objects + D1 (no ACE, no rate limits; Cap human verification gate on startup).",
   "license": "MIT",
   "scripts": {
     "build": "node scripts/build-frontend.mjs && node scripts/version-assets.mjs",

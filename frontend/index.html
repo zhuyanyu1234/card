@@ -23,9 +23,13 @@
 <style>
 /* @include:theme-css */
 </style>
+<!-- 启动门禁：自托管 Cap widget，加载面通过验证后由 /captcha-gate.js 再加载 /app.js -->
+<script src="/vendor/cap/widget-0.1.69.js" defer></script>
+<script src="/captcha-gate.js" defer></script>
 </head>
 <body>
 
+<!-- @include partials/captcha-gate.html -->
 
 <!-- @include partials/proto-junqi.html -->
 
@@ -86,10 +90,6 @@
   </div>
 
 <!-- @include partials/overlay-result.html -->
-
-  <script type="module" src="/app.js"></script>
-
-
 
 </body>
 </html>

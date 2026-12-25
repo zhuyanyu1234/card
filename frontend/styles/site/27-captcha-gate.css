@@ -1,0 +1,221 @@
+/* ==========================================================================
+   27-captcha-gate.css — 人机验证启动加载面（纸间俱乐部视觉）
+   --------------------------------------------------------------------------
+   #captchaGate 是 <body> 首节点的固定全屏层，z-index 高于提示条/弹窗；
+   由 /captcha-gate.js 在 Cap 验证 + 服务端校验通过后淡出移除。
+   ========================================================================== */
+
+#captchaGate.pc-bootgate {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px max(20px, env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom, 0px));
+  background-color: var(--pc-paper, #FAF5EA);
+  background-image: radial-gradient(rgba(120, 100, 70, .085) 1px, transparent 1.4px);
+  background-size: 24px 24px;
+  color: var(--pc-ink, #28231B);
+  font-family: var(--pc-sans, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .32s ease, visibility .32s ease;
+}
+
+#captchaGate.pc-bootgate.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pc-bootgate__panel {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 34px 30px 26px;
+  background: var(--pc-card, #FFFDF7);
+  border: 1px solid var(--pc-line, #E7DDCB);
+  border-radius: 24px;
+  box-shadow: var(--pc-shadow, 0 22px 48px -30px rgba(80, 58, 26, .5));
+}
+
+.pc-bootgate__mark {
+  display: block;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 12px;
+}
+
+.pc-bootgate__mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pc-bootgate__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.3;
+}
+
+.pc-bootgate__brand b {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  color: var(--pc-ink, #28231B);
+}
+
+.pc-bootgate__brand span {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  color: var(--pc-ink3, #A0927D);
+}
+
+.pc-bootgate__title {
+  margin: 18px 0 8px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: var(--pc-ink, #28231B);
+}
+
+.pc-bootgate__status {
+  min-height: 22px;
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--pc-ink2, #766C5E);
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-bootgate__bar {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #F1E8D3;
+  border: 1px solid var(--pc-line, #E7DDCB);
+}
+
+.pc-bootgate__fill {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--pc-coral-d, #EE5F3C), var(--pc-coral, #FF7A59) 55%, #FFB38A);
+  transition: width .18s ease;
+}
+
+.pc-bootgate__meta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.pc-bootgate__percent {
+  flex: none;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pc-coral-d2, #CF4D2D);
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-bootgate__hint {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--pc-ink3, #A0927D);
+  text-align: right;
+}
+
+.pc-bootgate__error {
+  width: 100%;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--pc-line2, #D8CBAF);
+}
+
+.pc-bootgate__error[hidden] {
+  display: none !important;
+}
+
+.pc-bootgate__errtext {
+  margin: 0 0 13px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #B4462B;
+  word-break: break-word;
+}
+
+#captchaGate .pc-bootgate__retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 28px;
+  border-radius: 14px;
+  border: 1px solid transparent !important;
+  background: linear-gradient(180deg, #FF8A6C, var(--pc-coral-d, #EE5F3C)) !important;
+  color: #FFFDF7 !important;
+  box-shadow: 0 12px 22px -12px rgba(207, 77, 45, .75) !important;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  transition: transform .14s ease, filter .14s ease;
+}
+
+#captchaGate .pc-bootgate__retry:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+#captchaGate .pc-bootgate__retry:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+#captchaGate .pc-bootgate__retry:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.pc-bootgate__noscript {
+  width: 100%;
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px dashed var(--pc-line2, #D8CBAF);
+  font-size: 13px;
+  line-height: 1.6;
+  color: #B4462B;
+}
+
+@media (max-width: 420px) {
+  .pc-bootgate__panel {
+    padding: 28px 20px 22px;
+    border-radius: 20px;
+  }
+  .pc-bootgate__title {
+    font-size: 21px;
+  }
+  .pc-bootgate__hint {
+    display: none;
+  }
+  .pc-bootgate__meta {
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #captchaGate.pc-bootgate,
+  .pc-bootgate__fill,
+  #captchaGate .pc-bootgate__retry {
+    transition: none;
+  }
+}

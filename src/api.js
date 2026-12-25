@@ -6,6 +6,13 @@ import { handleAdmin } from "./admin.js";
 import { bannedMessage } from "./admin-rules.js";
 import { submitFeedback, listAnnouncements } from "./community.js";
 import {
+  verifyCapToken,
+  issuePassToken,
+  getCapSecret,
+  buildPassCookie,
+  isHumanVerified,
+} from "./captcha.js";
+import {
   ROOMS,
   roomConfig,
   rankForBeans,
@@ -898,6 +905,10 @@ export async function handleApi(request, env, ctx) {
   const path = url.pathname.replace(/^\/api/, "") || "/";
 
   if (request.method === "GET" || request.method === "HEAD") {
+    if (path === "/health") return handleGetApi(env, path);
+    if (!path.startsWith("/admin/") && !(await isHumanVerified(request, env))) {
+      throw new HttpError(403, "请先完成人机验证", "CAP_REQUIRED");
+    }
     if (path === "/rooms") return json(ROOMS);
     return handleGetApi(env, path);
   }
@@ -907,7 +918,28 @@ export async function handleApi(request, env, ctx) {
   const now = Date.now();
   const meta = requestMeta(request);
 
+  if (path === "/captcha/verify") {
+    const result = await verifyCapToken(env, body.token);
+    await recordEvent(env, {
+      ...meta,
+      ...clientMeta(body),
+      kind: "captcha.verify",
+      result: result.ok ? "ok" : "fail",
+      reason: result.code || "CAP_OK",
+      meta: { status: result.status || 200, dev_bypass: result.devBypass === true },
+    });
+    if (!result.ok) {
+      throw new HttpError(result.status || 403, result.error || "人机验证未通过", result.code || "CAP_REJECTED");
+    }
+    if (result.devBypass) return json({ ok: true, dev_bypass: true });
+    const passToken = await issuePassToken(getCapSecret(env));
+    const headers = passToken ? { "set-cookie": buildPassCookie(passToken, { secure: url.protocol === "https:" }) } : {};
+    return json({ ok: true }, 200, headers);
+  }
   if (path.startsWith("/admin/")) return handleAdmin(request, env, path, body);
+  if (!(await isHumanVerified(request, env))) {
+    throw new HttpError(403, "请先完成人机验证", "CAP_REQUIRED");
+  }
   if (path === "/feedback/submit") {
     const user = await authUser(env, body, { required: false });
     return json(await submitFeedback(env, body, user, meta));

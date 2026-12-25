@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const htmlPath = join(root, "public", "index.html");
 
-const ASSETS = ["app.js", "style.css", "local-fonts.css"];
+const ASSETS = ["app.js", "captcha-gate.js", "style.css", "local-fonts.css"];
 const hashOf = (file) =>
   createHash("sha256").update(readFileSync(join(root, "public", file))).digest("hex").slice(0, 8);
 

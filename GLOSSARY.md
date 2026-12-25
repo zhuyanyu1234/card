@@ -30,6 +30,14 @@ _Avoid_: 登录态、管理员账号、token（口语可称，但文档统一用
 
 ## 事件记录
 
+**人机验证（Human Verification）**:
+站点入口启动加载面完成的 Cap 工作量证明校验；令牌必须经服务端向 Cap 服务的 `siteverify` 校验通过后才加载应用并签发通过凭据。
+_Avoid_: 验证码、CAPTCHA、滑块、防刷
+
+**通过凭据（Pass Credential）**:
+人机验证通过后由服务端签发的短期 HMAC HttpOnly Cookie（`pc_human_pass`），随 API 与 WebSocket 请求校验访问资格。
+_Avoid_: 验证码 token、通行证、cookie 令牌
+
 **事件（Event）**:
 一次已发生的业务动作或系统判定所留下的不可变记录，包含发生时间、类型、结果、涉及玩家与来源信息；只追加，不修改、不删除。
 _Avoid_: 日志、审计日志、埋点、流水
